@@ -1,1 +1,0 @@
-# barataodosmoveis.github.io
