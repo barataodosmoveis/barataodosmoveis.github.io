@@ -41,6 +41,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{background:#37474f;c
 .sync details{margin-top:10px}.sync summary{font-weight:800;cursor:pointer;color:#37474f}
 .sync textarea{min-height:70px;margin-top:8px}
 .meses{display:flex;flex-direction:column;gap:8px}.meses button{border:3px solid #37474f;background:#fff;border-radius:14px;padding:14px;font-size:17px;font-weight:900;color:#37474f;cursor:pointer;text-align:left}.meses button.on{background:#ffb400}.meses small{display:block;font-weight:700;font-size:14px}
+body:not(.logado) nav,body:not(.logado) #sec-estoque,body:not(.logado) #sec-vendas,body:not(.logado) #sec-relatorio{display:none!important}
+body:not(.logado) #sync-criar{display:none!important}
 .ok{background:#e8f5e9;border-radius:14px;padding:12px;font-weight:800;color:#2e7d32;display:none;margin-top:12px}
 /* Folha da nota */
 #folha{background:#fff;width:100%;max-width:720px;margin:14px auto;border:2px solid #cfd8dc;box-shadow:0 2px 10px rgba(0,0,0,.12)}
@@ -72,15 +74,15 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{background:#37474f;c
 </nav>
 <main>
 <div class="sync" id="sync-card">
- <b>Sincronização celular ↔ computador</b>
- <div id="sync-status">Conferindo…</div>
+ <b>LOGIN</b>
+ <div id="sync-status"></div>
  <div class="linha" id="sync-login">
   <input id="sync-email" type="email" placeholder="E-mail da loja" autocomplete="username" value="baratao@gmail.com">
   <input id="sync-senha" type="password" placeholder="Senha da loja" autocomplete="current-password">
  </div>
  <div class="linha" id="sync-botoes">
-  <button onclick="syncEntrar()">Entrar</button>
-  <button onclick="syncCriar()">Criar acesso (1ª vez)</button>
+  <button id="sync-entrar" onclick="syncEntrar()">Entrar</button>
+  <button id="sync-criar" onclick="syncCriar()">Criar acesso (1ª vez)</button>
   <button id="sync-sair" onclick="syncSair()" style="display:none">Sair</button>
  </div>
  <details id="sync-config-box" style="display:none">
@@ -187,10 +189,11 @@ function salvarVendas(enviar){try{localStorage.setItem('baratao-nota-vendas',JSO
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function dinheiro(v){return 'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function numero(s){return parseFloat(String(s||'0').replace(/\./g,'').replace(',','.'))||0}
-function aba(a){document.getElementById('sec-estoque').style.display=a==='estoque'?'block':'none';document.getElementById('sec-vendas').style.display=a==='nota'?'block':'none';document.getElementById('sec-relatorio').style.display=a==='nota'?'block':'none';document.getElementById('tab-estoque').classList.toggle('on',a==='estoque');document.getElementById('tab-nota').classList.toggle('on',a==='nota');if(a==='nota')renderRelatorio();window.scrollTo(0,0)}
+function aba(a){if(!document.body.classList.contains('logado'))return;document.getElementById('sec-estoque').style.display=a==='estoque'?'block':'none';document.getElementById('sec-vendas').style.display=a==='nota'?'block':'none';document.getElementById('sec-relatorio').style.display=a==='nota'?'block':'none';document.getElementById('tab-estoque').classList.toggle('on',a==='estoque');document.getElementById('tab-nota').classList.toggle('on',a==='nota');if(a==='nota')renderRelatorio();window.scrollTo(0,0)}
 function cidadeEstoque(c){cidadeAtual=c;document.getElementById('cid-pesqueira').classList.toggle('on',c==='pesqueira');document.getElementById('cid-sanharo').classList.toggle('on',c==='sanharo');renderEstoque()}
 function resumoCidade(c){const l=estoque[c]||[];return l.reduce((s,p)=>s+p.qty,0)+' itens • '+dinheiro(l.reduce((s,p)=>s+p.qty*p.valor,0))}
 function renderEstoque(){
+ if(!document.body.classList.contains('logado'))return;
  document.getElementById('res-pesqueira').textContent=resumoCidade('pesqueira');
  document.getElementById('res-sanharo').textContent=resumoCidade('sanharo');
  const l=estoque[cidadeAtual]||[];
@@ -236,7 +239,7 @@ function folhaHTML(v){
   '<div class="corte">✂ - - - - - - - - - - corte aqui - - - - - - - - - - ✂</div>'+
   '<div class="metade">'+entregador+'</div>';
 }
-function previa(){document.getElementById('folha').innerHTML=folhaHTML(dadosVenda())}
+function previa(){if(!document.body.classList.contains('logado')){document.getElementById('folha').innerHTML='';return}document.getElementById('folha').innerHTML=folhaHTML(dadosVenda())}
 function chaveCidade(c){return c==='Sanharó'?'sanharo':'pesqueira'}
 function normNome(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
 function atualizarProdutosNota(){
@@ -358,6 +361,7 @@ function resumoRelatorio(lista){
  return lista.length+' venda(s) • '+lista.reduce((s,v)=>s+v.quantidade,0)+' item(ns) • Total '+dinheiro(lista.reduce((s,v)=>s+v.valor,0))+'<br>'+linha('À vista')+'<br>'+linha('Cartão')+'<br>'+linha('Financeira');
 }
 function renderRelatorio(){
+ if(!document.body.classList.contains('logado'))return;
  if(!mesRelatorio)mesRelatorio=chaveMesAtual();
  const l=vendasFiltradas();
  document.getElementById('r-titulo').textContent='Relatório do mês — '+nomeMes(mesRelatorio)+(mesRelatorio===chaveMesAtual()?' (mês atual)':'');
@@ -401,6 +405,30 @@ function syncSalvarConfig(){
  syncStatus('Configuração salva neste aparelho. Agora entre com o e-mail e a senha da loja.');
  syncIniciar();
 }
+function limparTelaDados(){
+ ['lista','folha','r-lista','r-historico','r-resumo','estoque-imprimir','relatorio-imprimir'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=''});
+ ['busca','p-nome','p-valor','v-nome','v-cpf','v-fone','v-end','v-ref','v-pedido','v-valor','sync-senha'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
+ const sel=document.getElementById('v-produto-estoque');if(sel)sel.innerHTML='<option value="">Escolher do estoque…</option>';
+}
+function travarAcesso(apagarCache){
+ document.body.classList.remove('logado');
+ limparTelaDados();
+ document.getElementById('sync-login').style.display='flex';
+ document.getElementById('sync-entrar').style.display='';
+ document.getElementById('sync-sair').style.display='none';
+ if(apagarCache){
+  try{['baratao-nota-estoque','baratao-nota-vendas','baratao-nota-meta','baratao-estoque-conflito'].forEach(k=>localStorage.removeItem(k));
+   Object.keys(localStorage).filter(k=>k.startsWith('baratao-estoque-conflito-')).forEach(k=>localStorage.removeItem(k));}catch(e){}
+  estoque=JSON.parse(JSON.stringify(SEED));vendas=[];meta={estoqueEm:0,vendasEm:0,sincronizadoEm:0};vendaSalvaHash='';
+ }
+}
+function liberarAcesso(){
+ document.body.classList.add('logado');
+ document.getElementById('sync-login').style.display='none';
+ document.getElementById('sync-entrar').style.display='none';
+ document.getElementById('sync-sair').style.display='';
+ renderEstoque();previa();renderRelatorio();
+}
 function syncIniciar(){
  const cfg=syncConfigAtual();
  if(!cfg){syncStatus('Ainda não ativada: os dados estão só neste aparelho. Toque em "Ativar sincronização" abaixo.');return}
@@ -410,10 +438,9 @@ function syncIniciar(){
   syncDb=firebase.firestore();
   firebase.auth().onAuthStateChanged(u=>{
    syncUser=u;
-   document.getElementById('sync-sair').style.display=u?'':'none';
-   document.getElementById('sync-login').style.display=u?'none':'flex';
-   if(u){syncStatus('Entrando como '+u.email+'…');syncConferirDono()}
-   else syncStatus('Entre com o e-mail e a senha da loja pra sincronizar celular e computador.');
+   travarAcesso(false);
+   if(u){syncStatus('');syncConferirDono()}
+   else syncStatus('');
   });
  }catch(e){syncStatus('Não consegui iniciar a sincronização: '+e.message)}
 }
@@ -436,7 +463,17 @@ function syncCriar(){
  firebase.auth().createUserWithEmailAndPassword(d.email,d.senha)
   .catch(e=>syncStatus('Não criou: '+(e.code==='auth/email-already-in-use'?'esse e-mail já tem acesso, toque em Entrar.':e.code)));
 }
-function syncSair(){if(syncDb)firebase.auth().signOut()}
+async function syncSair(){
+ if(!syncDb)return;
+ const pendente=meta.estoqueEm>meta.sincronizadoEm||meta.vendasEm>meta.sincronizadoEm;
+ if(pendente&&syncUser){
+  const ok=await syncEnviar();
+  if(!ok&&!confirm('Não consegui sincronizar agora. Se sair, os dados deste aparelho serão apagados dele. Sair mesmo assim?'))return;
+ }
+ travarAcesso(true);
+ await firebase.auth().signOut();
+ travarAcesso(true);syncStatus('');
+}
 async function syncConferirDono(){
  try{
   const ref=syncDb.collection('config').doc('dono');
@@ -446,8 +483,8 @@ async function syncConferirDono(){
    syncStatus('Esse login não é o acesso da loja. Saindo…');
    await firebase.auth().signOut();return;
   }
-  syncOuvir();
- }catch(e){syncStatus('Não consegui conferir o acesso da loja: '+e.message)}
+  liberarAcesso();syncOuvir();
+ }catch(e){travarAcesso(false);syncStatus('Não consegui conferir o acesso da loja: '+e.message)}
 }
 function syncChaveVenda(v){return v.id?('id'+v.id):JSON.stringify([v.data,v.cidade,v.nome,v.cpf,v.pedido,v.valor])}
 function syncMesclarVendas(remotas){
@@ -505,11 +542,11 @@ async function syncEnviar(){
  try{
   await syncDb.collection('lojas').doc('baratao').set(envio);
   meta.sincronizadoEm=Math.max(meta.estoqueEm,meta.vendasEm);salvarMeta();
-  syncStatus('Sincronizado ✔ '+new Date().toLocaleTimeString('pt-BR'));
- }catch(e){syncStatus('Não enviou agora ('+e.message+'). Está salvo neste aparelho e tenta de novo na próxima mexida.')}
+  syncStatus('Sincronizado ✔ '+new Date().toLocaleTimeString('pt-BR'));return true;
+ }catch(e){syncStatus('Não enviou agora ('+e.message+'). Está salvo neste aparelho e tenta de novo na próxima mexida.');return false}
 }
 
-renderEstoque();previa();renderRelatorio();syncIniciar();
+travarAcesso(false);syncIniciar();
 </script>
 </body>
 </html>
