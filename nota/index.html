@@ -74,7 +74,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{background:#37474f;c
  <b>Sincronização celular ↔ computador</b>
  <div id="sync-status">Conferindo…</div>
  <div class="linha" id="sync-login">
-  <input id="sync-email" type="email" placeholder="E-mail da loja" autocomplete="username">
+  <input id="sync-email" type="email" placeholder="E-mail da loja" autocomplete="username" value="baratao@gmail.com">
   <input id="sync-senha" type="password" placeholder="Senha da loja" autocomplete="current-password">
  </div>
  <div class="linha" id="sync-botoes">
@@ -82,7 +82,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{background:#37474f;c
   <button onclick="syncCriar()">Criar acesso (1ª vez)</button>
   <button id="sync-sair" onclick="syncSair()" style="display:none">Sair</button>
  </div>
- <details id="sync-config-box">
+ <details id="sync-config-box" style="display:none">
   <summary>Ativar sincronização (só na primeira vez)</summary>
   <p>Cole aqui o código de configuração que o Firebase mostra ao criar o aplicativo da web. Depois entre com o e-mail e a senha da loja — o mesmo login no celular, no computador, em Pesqueira e em Sanharó.</p>
   <textarea id="sync-config" placeholder="Cole o código de configuração aqui"></textarea>
@@ -340,7 +340,15 @@ function baixarWordRelatorio(){const l=vendasFiltradas();baixar('relatorio-venda
    Dados online só com login da loja. Sem configuração/login, funciona
    só neste aparelho, como antes. Configuração embutida entra aqui
    depois da primeira ativação, pra todos os aparelhos só fazerem login. */
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={
+  apiKey: "AIzaSyD9fIxOYzJJ0JvqVY_QGADGV_tFP8emKB8",
+  authDomain: "baratao-dos-moveiss.firebaseapp.com",
+  projectId: "baratao-dos-moveiss",
+  storageBucket: "baratao-dos-moveiss.firebasestorage.app",
+  messagingSenderId: "674532338570",
+  appId: "1:674532338570:web:1b3dee1e3ca7d8fc2a7673",
+  measurementId: "G-RPVYLTHRYR"
+};
 let syncDb=null,syncUser=null,syncTimer=null,syncOuvindo=false;
 const syncAparelho=(()=>{let d=null;try{d=localStorage.getItem('baratao-aparelho')}catch(e){}
  if(!d){d='ap-'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('baratao-aparelho',d)}catch(e){}}return d})();
