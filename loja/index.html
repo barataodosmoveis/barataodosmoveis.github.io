@@ -120,7 +120,6 @@ body:not(.logado) #sync-criar{display:none!important}
 <!-- VENDAS / NOTA -->
 <section id="sec-vendas" style="display:none">
  <div class="card" id="form-venda"><h2>Venda / Nota</h2>
-  <p class="aviso">Preencha uma vez. A nota da loja sai completa; a do entregador sai sem CPF e sem valor.</p>
   <label>Cidade</label><select id="v-cidade" onchange="cidadeNota()"><option>Pesqueira</option><option>Sanharó</option></select>
   <label>Nome do cliente</label><input id="v-nome" type="text" oninput="previa()">
   <label>CPF</label><input id="v-cpf" type="text" inputmode="numeric" oninput="previa()">
@@ -159,10 +158,8 @@ body:not(.logado) #sync-criar{display:none!important}
   </div>
   <div class="card"><div id="r-lista"></div></div>
   <div class="card"><h2>Histórico — ver outro mês</h2>
-   <p class="aviso">Toque num mês pra ver o relatório dele aqui em cima, com os totais, imprimir e baixar em Word.</p>
    <div class="meses" id="r-historico"></div>
   </div>
-  <p class="aviso">Com a sincronização ligada e o login da loja, estoque, vendas e relatório ficam iguais no celular e no computador, em Pesqueira e Sanharó. Sem ligação com o fiscal.</p>
  </div>
  <div class="card" id="relatorio-imprimir" style="display:none"></div>
 </section>
@@ -335,7 +332,7 @@ function mesesDoHistorico(){
 function abrirMes(chave){mesRelatorio=chave;renderRelatorio();document.getElementById('sec-relatorio').scrollIntoView({behavior:'smooth'})}
 function vendasFiltradas(){const c=document.getElementById('r-cidade').value,p=document.getElementById('r-pag').value;const mes=mesRelatorio||chaveMesAtual();return vendas.filter(v=>!v.cancelada&&chaveMesVenda(v)===mes&&(!c||v.cidade===c)&&(!p||v.pagamento===p))}
 function tabelaRelatorio(lista,comAcoes){
- if(!lista.length)return '<p>Nenhuma venda neste mês. Preencha uma venda na aba Nota e salve no relatório, ou toque em outro mês no histórico aqui embaixo.</p>';
+ if(!lista.length)return '';
  return '<table><tr><th>Data</th><th>Cidade</th><th>Cliente</th><th>Pedido</th><th>Qtd</th><th>Valor</th><th>Pagamento</th>'+(comAcoes?'<th></th>':'')+'</tr>'+
  lista.map(v=>'<tr><td>'+esc(v.data)+'</td><td>'+esc(v.cidade)+'</td><td>'+esc(v.nome)+'<br>'+esc(v.fone)+'<br>'+esc(v.endereco)+'</td><td style="white-space:pre-wrap">'+esc(v.pedido)+'</td><td>'+v.quantidade+'</td><td>'+dinheiro(v.valor)+'</td><td><b>'+esc(v.pagamento)+'</b>'+(v.baixa&&!v.baixaDevolvida?'<br>Baixa no estoque ✔':'')+'</td>'+(comAcoes?'<td><button class="saiu" onclick="apagarVenda('+v.id+')">Apagar</button></td>':'')+'</tr>').join('')+'</table>';
 }
@@ -349,7 +346,7 @@ function renderRelatorio(){
  if(!mesRelatorio)mesRelatorio=chaveMesAtual();
  const l=vendasFiltradas();
  document.getElementById('r-titulo').textContent='Relatório do mês — '+nomeMes(mesRelatorio)+(mesRelatorio===chaveMesAtual()?' (mês atual)':'');
- document.getElementById('r-resumo').innerHTML=(mesRelatorio===chaveMesAtual()?'Acompanhando o mês até agora — atualiza a cada venda, sem precisar fechar o mês.<br>':'')+resumoRelatorio(l);
+ document.getElementById('r-resumo').innerHTML=(mesRelatorio===chaveMesAtual()?'Mês até agora:<br>':'')+resumoRelatorio(l);
  document.getElementById('r-lista').innerHTML=tabelaRelatorio(l,true);
  document.getElementById('r-historico').innerHTML=mesesDoHistorico().map(mes=>{
   const doMes=vendas.filter(v=>!v.cancelada&&chaveMesVenda(v)===mes);
