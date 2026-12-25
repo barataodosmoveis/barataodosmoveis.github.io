@@ -213,17 +213,21 @@ function imprimirEstoque(){const d=document.getElementById('estoque-imprimir');d
 function dadosVenda(){return{cidade:document.getElementById('v-cidade').value,nome:document.getElementById('v-nome').value.trim(),cpf:document.getElementById('v-cpf').value.trim(),fone:document.getElementById('v-fone').value.trim(),endereco:document.getElementById('v-end').value.trim(),referencia:document.getElementById('v-ref').value.trim(),pedido:document.getElementById('v-pedido').value.trim(),quantidade:Math.max(1,parseInt(document.getElementById('v-qtd').value)||1),valor:numero(document.getElementById('v-valor').value),pagamento:document.querySelector('input[name=pag]:checked').value,data:new Date().toLocaleString('pt-BR')}}
 function pagamento(r){document.querySelectorAll('#v-pag label').forEach(l=>l.classList.toggle('on',l.contains(r)));previa()}
 function folhaHTML(v){
- const nota='<div class="nota-topo"><img src="'+LOGO+'"><div><div class="loja">Baratão dos Móveis</div><div>'+esc(v.cidade)+' • '+esc(v.data)+'</div></div></div>'+
-  '<div class="campo"><b>Nome do cliente:</b> '+esc(v.nome)+'</div>'+
-  '<div class="campo"><b>CPF:</b> '+esc(v.cpf)+' &nbsp; <b>Telefone:</b> '+esc(v.fone)+'</div>'+
-  '<div class="campo"><b>Endereço:</b> '+esc(v.endereco)+'</div>'+
+ const topo=tipo=>'<div class="nota-topo"><img src="'+LOGO+'"><div><div class="loja">Baratão dos Móveis</div><div>'+esc(v.cidade)+' • '+esc(v.data)+'</div></div><span class="tipo">'+tipo+'</span></div>';
+ const comum='<div class="campo"><b>Nome do cliente:</b> '+esc(v.nome)+'</div>';
+ const contato='<div class="campo"><b>Endereço:</b> '+esc(v.endereco)+'</div>'+
   '<div class="campo"><b>Ponto de referência:</b> '+esc(v.referencia)+'</div>'+
-  '<div class="campo"><b>Produto:</b><div class="pedido">'+esc(v.pedido)+'</div></div>'+
+  '<div class="campo"><b>Produto:</b><div class="pedido">'+esc(v.pedido)+'</div></div>';
+ const loja=topo('NOTA DA LOJA')+comum+
+  '<div class="campo"><b>CPF:</b> '+esc(v.cpf)+' &nbsp; <b>Telefone:</b> '+esc(v.fone)+'</div>'+contato+
   '<div class="campo"><b>Quantidade:</b> '+v.quantidade+' &nbsp; <b>Pagamento:</b> '+esc(v.pagamento)+'</div>'+
   '<div class="valor">Valor do pedido: '+dinheiro(v.valor)+'</div>';
- return '<div class="metade">'+nota+'</div>'+
+ const entregador=topo('NOTA DO ENTREGADOR')+comum+
+  '<div class="campo"><b>Telefone:</b> '+esc(v.fone)+'</div>'+contato+
+  '<div class="campo"><b>Quantidade:</b> '+v.quantidade+'</div>';
+ return '<div class="metade">'+loja+'</div>'+
   '<div class="corte">✂ - - - - - - - - - - corte aqui - - - - - - - - - - ✂</div>'+
-  '<div class="metade">'+nota+'</div>';
+  '<div class="metade">'+entregador+'</div>';
 }
 function previa(){document.getElementById('folha').innerHTML=folhaHTML(dadosVenda())}
 function salvarVenda(avisar){
