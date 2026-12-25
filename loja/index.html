@@ -56,13 +56,24 @@ body:not(.logado) #sync-criar{display:none!important}
 .campo{margin-top:13px;font-size:17px}.campo b{color:#37474f}
 .pedido{white-space:pre-wrap;background:#fff8e6;border-radius:10px;padding:10px;margin-top:6px;font-size:17px}
 .valor{font-size:24px;font-weight:900;color:#37474f;margin-top:14px}
+#visualizar-previa{display:none}
+#previa-modal{display:none;position:fixed;inset:0;z-index:50;background:rgba(38,50,56,.72);overflow:auto;padding:14px}
+#previa-modal.aberto{display:block}
+#previa-modal .caixa{max-width:720px;margin:0 auto}
+#previa-modal-folha{background:#fff;border:2px solid #cfd8dc}
+#fechar-previa{width:100%;margin-top:12px}
+@media(max-width:700px){
+ #folha{display:none}
+ #visualizar-previa{display:block}
+}
 @media print{
  body{background:#fff}header,nav,main>*{display:none!important}
  main{padding:0;max-width:none}
  body.imprimir-nota #sec-vendas,body.imprimir-estoque #sec-estoque,body.imprimir-relatorio #sec-relatorio{display:block!important}
  #sec-vendas .card,#sec-estoque .card,#sec-relatorio .card{box-shadow:none;margin:0;padding:0}
  #form-venda,#botoes-venda,#estoque-tela,#relatorio-tela{display:none!important}
- #folha{border:0;box-shadow:none;max-width:none;margin:0}
+ #folha{display:block!important;border:0;box-shadow:none;max-width:none;margin:0}
+ #previa-modal{display:none!important}
  .metade{min-height:47vh}
  @page{size:A4;margin:10mm}
 }
@@ -135,14 +146,21 @@ body:not(.logado) #sync-criar{display:none!important}
    <label><input type="radio" name="pag" value="Cartão" onchange="pagamento(this)">Cartão</label>
    <label><input type="radio" name="pag" value="Financeira" onchange="pagamento(this)">Financeira</label>
   </div>
-  <div id="botoes-venda">
-   <button class="big amarelo" onclick="imprimirNota()">Imprimir nota</button>
-   <button class="big grafite" onclick="baixarWordNota()">Baixar em Word</button>
-   <button class="big claro" onclick="limparVenda()">Nova venda (limpar)</button>
-   <div class="ok" id="venda-ok"></div>
-  </div>
  </div>
  <div id="folha"></div>
+ <div class="card" id="botoes-card"><div id="botoes-venda">
+   <button class="big claro" id="visualizar-previa" onclick="visualizarPrevia()">Visualizar prévia</button>
+   <button class="big amarelo" onclick="imprimirNota()">Imprimir nota</button>
+   <button class="big grafite" onclick="baixarWordNota()">Baixar em Word</button>
+   <button class="big claro" onclick="limparVenda()">Nova venda</button>
+   <div class="ok" id="venda-ok"></div>
+  </div></div>
+ <div id="previa-modal" role="dialog" aria-label="Prévia da nota">
+  <div class="caixa">
+   <div id="previa-modal-folha"></div>
+   <button class="big grafite" id="fechar-previa" onclick="fecharPrevia()">Fechar</button>
+  </div>
+ </div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -235,7 +253,9 @@ function folhaHTML(v){
   '<div class="corte">✂ - - - - - - - - - - corte aqui - - - - - - - - - - ✂</div>'+
   '<div class="metade">'+entregador+'</div>';
 }
-function previa(){if(!document.body.classList.contains('logado')){document.getElementById('folha').innerHTML='';return}document.getElementById('folha').innerHTML=folhaHTML(dadosVenda())}
+function previa(){const f=document.getElementById('folha');if(!document.body.classList.contains('logado')){f.innerHTML='';return}const html=folhaHTML(dadosVenda());f.innerHTML=html;const m=document.getElementById('previa-modal');if(m&&m.classList.contains('aberto'))document.getElementById('previa-modal-folha').innerHTML=html}
+function visualizarPrevia(){previa();document.getElementById('previa-modal-folha').innerHTML=folhaHTML(dadosVenda());document.getElementById('previa-modal').classList.add('aberto');document.body.style.overflow='hidden'}
+function fecharPrevia(){document.getElementById('previa-modal').classList.remove('aberto');document.body.style.overflow=''}
 function chaveCidade(c){return c==='Sanharó'?'sanharo':'pesqueira'}
 function normNome(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
 function atualizarProdutosNota(){
