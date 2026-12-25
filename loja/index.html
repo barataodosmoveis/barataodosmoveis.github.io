@@ -349,7 +349,7 @@ function renderRelatorio(){
  if(!mesRelatorio)mesRelatorio=chaveMesAtual();
  const l=vendasFiltradas();
  document.getElementById('r-titulo').textContent='Relatório do mês — '+nomeMes(mesRelatorio)+(mesRelatorio===chaveMesAtual()?' (mês atual)':'');
- document.getElementById('r-resumo').innerHTML=resumoRelatorio(l);
+ document.getElementById('r-resumo').innerHTML=(mesRelatorio===chaveMesAtual()?'Acompanhando o mês até agora — atualiza a cada venda, sem precisar fechar o mês.<br>':'')+resumoRelatorio(l);
  document.getElementById('r-lista').innerHTML=tabelaRelatorio(l,true);
  document.getElementById('r-historico').innerHTML=mesesDoHistorico().map(mes=>{
   const doMes=vendas.filter(v=>!v.cancelada&&chaveMesVenda(v)===mes);
