@@ -40,6 +40,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{background:#37474f;c
 .sync button{border:0;border-radius:12px;padding:12px 16px;font-weight:900;cursor:pointer;background:#ffb400;color:#37474f}
 .sync details{margin-top:10px}.sync summary{font-weight:800;cursor:pointer;color:#37474f}
 .sync textarea{min-height:70px;margin-top:8px}
+.meses{display:flex;flex-direction:column;gap:8px}.meses button{border:3px solid #37474f;background:#fff;border-radius:14px;padding:14px;font-size:17px;font-weight:900;color:#37474f;cursor:pointer;text-align:left}.meses button.on{background:#ffb400}.meses small{display:block;font-weight:700;font-size:14px}
 .ok{background:#e8f5e9;border-radius:14px;padding:12px;font-weight:800;color:#2e7d32;display:none;margin-top:12px}
 /* Folha da nota */
 #folha{background:#fff;width:100%;max-width:720px;margin:14px auto;border:2px solid #cfd8dc;box-shadow:0 2px 10px rgba(0,0,0,.12)}
@@ -147,14 +148,18 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{background:#37474f;c
 <!-- RELATÓRIO -->
 <section id="sec-relatorio" style="display:none">
  <div id="relatorio-tela">
-  <div class="card"><h2>Relatório de vendas</h2>
+  <div class="card"><h2 id="r-titulo">Relatório do mês</h2>
    <label>Cidade</label><select id="r-cidade" onchange="renderRelatorio()"><option value="">Pesqueira e Sanharó</option><option>Pesqueira</option><option>Sanharó</option></select>
    <label>Forma de pagamento</label><select id="r-pag" onchange="renderRelatorio()"><option value="">Todas</option><option>À vista</option><option>Cartão</option><option>Financeira</option></select>
    <div id="r-resumo" style="margin-top:12px;font-weight:800"></div>
-   <button class="big amarelo" onclick="imprimirRelatorio()">Imprimir relatório</button>
-   <button class="big grafite" onclick="baixarWordRelatorio()">Baixar relatório em Word</button>
+   <button class="big amarelo" onclick="imprimirRelatorio()">Imprimir relatório do mês</button>
+   <button class="big grafite" onclick="baixarWordRelatorio()">Baixar relatório do mês em Word</button>
   </div>
   <div class="card"><div id="r-lista"></div></div>
+  <div class="card"><h2>Histórico — ver outro mês</h2>
+   <p class="aviso">Toque num mês pra ver o relatório dele aqui em cima, com os totais, imprimir e baixar em Word.</p>
+   <div class="meses" id="r-historico"></div>
+  </div>
   <p class="aviso">Com a sincronização ligada e o login da loja, estoque, vendas e relatório ficam iguais no celular e no computador, em Pesqueira e Sanharó. Sem ligação com o fiscal.</p>
  </div>
  <div class="card" id="relatorio-imprimir" style="display:none"></div>
@@ -320,10 +325,30 @@ function apagarVenda(id){
  v.cancelada=true;v.atualizadoEm=Date.now();vendaSalvaHash='';
  salvarVendas();renderRelatorio();alert(msg);
 }
-/* Relatório */
-function vendasFiltradas(){const c=document.getElementById('r-cidade').value,p=document.getElementById('r-pag').value;return vendas.filter(v=>!v.cancelada&&(!c||v.cidade===c)&&(!p||v.pagamento===p))}
+/* Relatório mensal + histórico por mês */
+let mesRelatorio='';
+function chaveMesAtual(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function chaveMesVenda(v){
+ const m=String(v.data||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+ if(m)return m[3]+'-'+m[2].padStart(2,'0');
+ const t=v.atualizadoEm||(v.id?Math.floor(v.id/1000):0);
+ if(t){const d=new Date(t);if(!isNaN(d))return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+ return chaveMesAtual();
+}
+function nomeMes(chave){
+ const nomes=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+ const p=String(chave).split('-');const nome=nomes[parseInt(p[1])-1]||chave;
+ return nome.charAt(0).toUpperCase()+nome.slice(1)+' de '+p[0];
+}
+function mesesDoHistorico(){
+ const meses=new Set([chaveMesAtual()]);
+ vendas.filter(v=>!v.cancelada).forEach(v=>meses.add(chaveMesVenda(v)));
+ return [...meses].sort().reverse();
+}
+function abrirMes(chave){mesRelatorio=chave;renderRelatorio();document.getElementById('sec-relatorio').scrollIntoView({behavior:'smooth'})}
+function vendasFiltradas(){const c=document.getElementById('r-cidade').value,p=document.getElementById('r-pag').value;const mes=mesRelatorio||chaveMesAtual();return vendas.filter(v=>!v.cancelada&&chaveMesVenda(v)===mes&&(!c||v.cidade===c)&&(!p||v.pagamento===p))}
 function tabelaRelatorio(lista,comAcoes){
- if(!lista.length)return '<p>Nenhuma venda ainda. Preencha uma venda na aba Vendas e salve no relatório.</p>';
+ if(!lista.length)return '<p>Nenhuma venda neste mês. Preencha uma venda na aba Nota e salve no relatório, ou toque em outro mês no histórico aqui embaixo.</p>';
  return '<table><tr><th>Data</th><th>Cidade</th><th>Cliente</th><th>Pedido</th><th>Qtd</th><th>Valor</th><th>Pagamento</th>'+(comAcoes?'<th></th>':'')+'</tr>'+
  lista.map(v=>'<tr><td>'+esc(v.data)+'</td><td>'+esc(v.cidade)+'</td><td>'+esc(v.nome)+'<br>'+esc(v.fone)+'<br>'+esc(v.endereco)+'</td><td style="white-space:pre-wrap">'+esc(v.pedido)+'</td><td>'+v.quantidade+'</td><td>'+dinheiro(v.valor)+'</td><td><b>'+esc(v.pagamento)+'</b>'+(v.baixa&&!v.baixaDevolvida?'<br>Baixa no estoque ✔':'')+'</td>'+(comAcoes?'<td><button class="saiu" onclick="apagarVenda('+v.id+')">Apagar</button></td>':'')+'</tr>').join('')+'</table>';
 }
@@ -332,9 +357,19 @@ function resumoRelatorio(lista){
  const linha=p=>p+': '+porPag(p).length+' venda(s), '+dinheiro(porPag(p).reduce((s,v)=>s+v.valor,0));
  return lista.length+' venda(s) • '+lista.reduce((s,v)=>s+v.quantidade,0)+' item(ns) • Total '+dinheiro(lista.reduce((s,v)=>s+v.valor,0))+'<br>'+linha('À vista')+'<br>'+linha('Cartão')+'<br>'+linha('Financeira');
 }
-function renderRelatorio(){const l=vendasFiltradas();document.getElementById('r-resumo').innerHTML=resumoRelatorio(l);document.getElementById('r-lista').innerHTML=tabelaRelatorio(l,true)}
-function imprimirRelatorio(){const l=vendasFiltradas();const d=document.getElementById('relatorio-imprimir');d.innerHTML='<h2>Baratão dos Móveis — Relatório de vendas</h2><p><b>'+resumoRelatorio(l)+'</b></p>'+tabelaRelatorio(l);d.style.display='block';document.body.className='imprimir-relatorio';window.print();d.style.display='none';document.body.className=''}
-function baixarWordRelatorio(){const l=vendasFiltradas();baixar('relatorio-vendas-baratao.doc',wordDoc('Relatório de vendas','<h1>Baratão dos Móveis — Relatório de vendas</h1><p><b>'+resumoRelatorio(l)+'</b></p>'+tabelaRelatorio(l)),'application/msword')}
+function renderRelatorio(){
+ if(!mesRelatorio)mesRelatorio=chaveMesAtual();
+ const l=vendasFiltradas();
+ document.getElementById('r-titulo').textContent='Relatório do mês — '+nomeMes(mesRelatorio)+(mesRelatorio===chaveMesAtual()?' (mês atual)':'');
+ document.getElementById('r-resumo').innerHTML=resumoRelatorio(l);
+ document.getElementById('r-lista').innerHTML=tabelaRelatorio(l,true);
+ document.getElementById('r-historico').innerHTML=mesesDoHistorico().map(mes=>{
+  const doMes=vendas.filter(v=>!v.cancelada&&chaveMesVenda(v)===mes);
+  return '<button class="'+(mes===mesRelatorio?'on':'')+'" onclick="abrirMes(\''+mes+'\')">'+nomeMes(mes)+(mes===chaveMesAtual()?' (mês atual)':'')+'<small>'+doMes.length+' venda(s) • '+doMes.reduce((s,v)=>s+v.quantidade,0)+' item(ns) • Total '+dinheiro(doMes.reduce((s,v)=>s+v.valor,0))+'</small></button>';
+ }).join('');
+}
+function imprimirRelatorio(){const l=vendasFiltradas();const d=document.getElementById('relatorio-imprimir');d.innerHTML='<h2>Baratão dos Móveis — Relatório de vendas — '+nomeMes(mesRelatorio||chaveMesAtual())+'</h2><p><b>'+resumoRelatorio(l)+'</b></p>'+tabelaRelatorio(l);d.style.display='block';document.body.className='imprimir-relatorio';window.print();d.style.display='none';document.body.className=''}
+function baixarWordRelatorio(){const l=vendasFiltradas();const mes=mesRelatorio||chaveMesAtual();baixar('relatorio-vendas-baratao-'+mes+'.doc',wordDoc('Relatório de vendas — '+nomeMes(mes),'<h1>Baratão dos Móveis — Relatório de vendas — '+nomeMes(mes)+'</h1><p><b>'+resumoRelatorio(l)+'</b></p>'+tabelaRelatorio(l)),'application/msword')}
 
 /* ===== Sincronização celular <-> computador (Firebase gratuito) =====
    Dados online só com login da loja. Sem configuração/login, funciona
