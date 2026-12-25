@@ -116,14 +116,15 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{background:#37474f;c
 <!-- VENDAS / NOTA -->
 <section id="sec-vendas" style="display:none">
  <div class="card" id="form-venda"><h2>Venda / Nota</h2>
-  <p class="aviso">Preencha uma vez. A folha sai dividida em dois, com a mesma nota simples em cima e embaixo.</p>
-  <label>Cidade</label><select id="v-cidade" onchange="previa()"><option>Pesqueira</option><option>Sanharó</option></select>
+  <p class="aviso">Preencha uma vez. A nota da loja sai completa; a do entregador sai sem CPF e sem valor. Ao salvar, o produto dá baixa automática no estoque da cidade.</p>
+  <label>Cidade</label><select id="v-cidade" onchange="cidadeNota()"><option>Pesqueira</option><option>Sanharó</option></select>
   <label>Nome do cliente</label><input id="v-nome" type="text" oninput="previa()">
   <label>CPF</label><input id="v-cpf" type="text" inputmode="numeric" oninput="previa()">
   <label>Número de telefone / celular</label><input id="v-fone" type="tel" oninput="previa()">
   <label>Endereço</label><input id="v-end" type="text" oninput="previa()">
   <label>Ponto de referência</label><input id="v-ref" type="text" oninput="previa()">
-  <label>Pedido (produtos, um por linha)</label><textarea id="v-pedido" oninput="previa()"></textarea>
+  <label>Produto do estoque (pra baixa automática)</label><select id="v-produto-estoque" onchange="escolherProdutoNota()"><option value="">Escolher do estoque…</option></select>
+   <label>Produto / pedido</label><textarea id="v-pedido" oninput="pedidoEditado()"></textarea>
   <label>Quantidade</label><input id="v-qtd" type="number" min="1" value="1" oninput="previa()">
   <label>Valor do pedido (R$)</label><input id="v-valor" type="text" inputmode="decimal" placeholder="0,00" oninput="previa()">
   <label>Forma de pagamento</label>
@@ -195,8 +196,9 @@ function renderEstoque(){
  document.getElementById('lista').innerHTML=l.filter(p=>p.name.toLowerCase().includes(busca)).map(p=>
   '<div class="prod"><b>'+esc(p.name)+'</b><br>'+dinheiro(p.valor)+
   '<div class="linha"><button class="saiu" onclick="mexer('+p.id+',-1)">Saiu −</button><span class="qtd">'+p.qty+'</span><button class="chegou" onclick="mexer('+p.id+',1)">Chegou +</button></div></div>').join('')||'<p>Nenhum produto.</p>';
+ atualizarProdutosNota();
 }
-function mexer(id,d){const p=(estoque[cidadeAtual]||[]).find(x=>x.id===id);if(!p)return;p.qty=Math.max(0,p.qty+d);salvarEstoque();renderEstoque()}
+function mexer(id,d){const p=(estoque[cidadeAtual]||[]).find(x=>x.id===id);if(!p)return;const antes=p.qty;p.qty=antes+d;if(d<0&&antes>=0&&p.qty<0)p.qty=0;salvarEstoque();renderEstoque()}
 function cadastrar(){
  const nome=document.getElementById('p-nome').value.trim();if(!nome){alert('Escreva o nome do produto.');return}
  const c=document.getElementById('p-cidade').value;
@@ -210,7 +212,7 @@ function tabelaEstoque(){
 }
 function imprimirEstoque(){const d=document.getElementById('estoque-imprimir');d.innerHTML='<h2>Baratão dos Móveis — Estoque</h2>'+tabelaEstoque();d.style.display='block';document.body.className='imprimir-estoque';window.print();d.style.display='none';document.body.className=''}
 /* Venda */
-function dadosVenda(){return{cidade:document.getElementById('v-cidade').value,nome:document.getElementById('v-nome').value.trim(),cpf:document.getElementById('v-cpf').value.trim(),fone:document.getElementById('v-fone').value.trim(),endereco:document.getElementById('v-end').value.trim(),referencia:document.getElementById('v-ref').value.trim(),pedido:document.getElementById('v-pedido').value.trim(),quantidade:Math.max(1,parseInt(document.getElementById('v-qtd').value)||1),valor:numero(document.getElementById('v-valor').value),pagamento:document.querySelector('input[name=pag]:checked').value,data:new Date().toLocaleString('pt-BR')}}
+function dadosVenda(){return{cidade:document.getElementById('v-cidade').value,nome:document.getElementById('v-nome').value.trim(),cpf:document.getElementById('v-cpf').value.trim(),fone:document.getElementById('v-fone').value.trim(),endereco:document.getElementById('v-end').value.trim(),referencia:document.getElementById('v-ref').value.trim(),pedido:document.getElementById('v-pedido').value.trim(),produtoId:parseInt(document.getElementById('v-produto-estoque').value)||null,quantidade:Math.max(1,parseInt(document.getElementById('v-qtd').value)||1),valor:numero(document.getElementById('v-valor').value),pagamento:document.querySelector('input[name=pag]:checked').value,data:new Date().toLocaleString('pt-BR')}}
 function pagamento(r){document.querySelectorAll('#v-pag label').forEach(l=>l.classList.toggle('on',l.contains(r)));previa()}
 function folhaHTML(v){
  const topo=tipo=>'<div class="nota-topo"><img src="'+LOGO+'"><div><div class="loja">Baratão dos Móveis</div><div>'+esc(v.cidade)+' • '+esc(v.data)+'</div></div><span class="tipo">'+tipo+'</span></div>';
@@ -230,34 +232,107 @@ function folhaHTML(v){
   '<div class="metade">'+entregador+'</div>';
 }
 function previa(){document.getElementById('folha').innerHTML=folhaHTML(dadosVenda())}
+function chaveCidade(c){return c==='Sanharó'?'sanharo':'pesqueira'}
+function normNome(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
+function atualizarProdutosNota(){
+ const sel=document.getElementById('v-produto-estoque');if(!sel)return;
+ const cidade=document.getElementById('v-cidade').value;
+ const atual=sel.value;
+ const lista=estoque[chaveCidade(cidade)]||[];
+ sel.innerHTML='<option value="">Escolher do estoque de '+esc(cidade)+'…</option>'+lista.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — '+p.qty+' em estoque</option>').join('');
+ if([...sel.options].some(o=>o.value===atual))sel.value=atual;
+}
+function cidadeNota(){atualizarProdutosNota();previa()}
+function escolherProdutoNota(){
+ const sel=document.getElementById('v-produto-estoque');
+ const cidade=document.getElementById('v-cidade').value;
+ const p=(estoque[chaveCidade(cidade)]||[]).find(x=>x.id===parseInt(sel.value));
+ if(p)document.getElementById('v-pedido').value=p.name;
+ previa();
+}
+function pedidoEditado(){
+ const sel=document.getElementById('v-produto-estoque');
+ const cidade=document.getElementById('v-cidade').value;
+ const p=(estoque[chaveCidade(cidade)]||[]).find(x=>x.id===parseInt(sel.value));
+ if(p&&normNome(document.getElementById('v-pedido').value)!==normNome(p.name))sel.value='';
+ previa();
+}
+function produtoDaVenda(v){
+ const lista=estoque[chaveCidade(v.cidade)]||[];
+ if(v.produtoId){const p=lista.find(x=>x.id===v.produtoId);if(p)return{produto:p}}
+ const linhas=String(v.pedido||'').split(/\n+/).map(normNome).filter(Boolean);
+ const achados=[];
+ linhas.forEach(l=>{const p=lista.find(x=>normNome(x.name)===l);if(p&&!achados.includes(p))achados.push(p)});
+ if(achados.length===1)return{produto:achados[0]};
+ if(achados.length>1)return{ambiguo:achados};
+ return{};
+}
 function salvarVenda(avisar){
  const v=dadosVenda();
- if(!v.nome&&!v.pedido){if(avisar)alert('Preencha pelo menos o nome do cliente ou o pedido.');return false}
- const hash=JSON.stringify([v.cidade,v.nome,v.cpf,v.fone,v.endereco,v.referencia,v.pedido,v.quantidade,v.valor,v.pagamento]);
- if(hash===vendaSalvaHash){if(avisar)mostrarOk('Essa venda já está salva no relatório.');return true}
- v.id=Date.now()*1000+Math.floor(Math.random()*1000);vendas.unshift(v);vendaSalvaHash=hash;salvarVendas();
- if(avisar)mostrarOk('Venda salva no relatório ✔');
+ if(!v.nome&&!v.pedido){if(avisar)alert('Preencha pelo menos o nome do cliente ou o produto.');return false}
+ const hash=JSON.stringify([v.cidade,v.nome,v.cpf,v.fone,v.endereco,v.referencia,v.pedido,v.produtoId,v.quantidade,v.valor,v.pagamento]);
+ if(hash===vendaSalvaHash){mostrarOk('Essa venda já está salva no relatório — sem baixar o estoque de novo.');return true}
+ const achado=produtoDaVenda(v);
+ let avisoBaixa='';
+ if(achado.produto){
+  const p=achado.produto;
+  if(v.quantidade>p.qty){
+   const ok=confirm('Atenção: o estoque de "'+p.name+'" em '+v.cidade+' tem '+p.qty+', e a venda é de '+v.quantidade+'.\n\nBaixar mesmo assim e deixar o estoque negativo ('+(p.qty-v.quantidade)+')?\n\nSe cancelar, a venda não é salva: ajuste a quantidade ou dê entrada no estoque.');
+   if(!ok){mostrarAviso('Venda não salva: quantidade maior que o estoque de "'+p.name+'" ('+p.qty+' em '+v.cidade+'). Ajuste a quantidade ou dê entrada no estoque.');return false}
+  }
+  p.qty-=v.quantidade;
+  v.baixa={produtoId:p.id,produto:p.name,cidade:v.cidade,quantidade:v.quantidade};
+  avisoBaixa=' Baixa automática: '+p.name+' −'+v.quantidade+' em '+v.cidade+' (ficou '+p.qty+').';
+ }else if(achado.ambiguo){
+  v.baixa=null;
+  avisoBaixa=' Não dei baixa: a nota tem mais de um produto do estoque. Escolha o produto no campo "Produto do estoque" pra baixar certinho.';
+ }else{
+  v.baixa=null;
+  avisoBaixa=' Não dei baixa: esse produto não está cadastrado no estoque de '+v.cidade+'. Escolha no campo "Produto do estoque" ou cadastre na aba Estoque.';
+ }
+ v.id=Date.now()*1000+Math.floor(Math.random()*1000);v.atualizadoEm=Date.now();
+ vendas.unshift(v);vendaSalvaHash=hash;
+ if(achado.produto){salvarEstoque();renderEstoque()}
+ salvarVendas();renderRelatorio();
+ if(achado.produto)mostrarOk('Venda salva no relatório ✔'+avisoBaixa);else mostrarAviso('Venda salva no relatório ✔'+avisoBaixa);
  return true;
 }
-function mostrarOk(t){const d=document.getElementById('venda-ok');d.textContent=t;d.style.display='block'}
-function imprimirNota(){previa();salvarVenda(false);document.body.className='imprimir-nota';window.print();document.body.className=''}
+function mostrarOk(t){const d=document.getElementById('venda-ok');d.textContent=t;d.style.background='#e8f5e9';d.style.color='#2e7d32';d.style.display='block'}
+function mostrarAviso(t){const d=document.getElementById('venda-ok');d.textContent=t;d.style.background='#fff3e0';d.style.color='#8d5a00';d.style.display='block'}
+function imprimirNota(){previa();if(!salvarVenda(false))return;document.body.className='imprimir-nota';window.print();document.body.className=''}
 function baixar(nome,conteudo,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([conteudo],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 function wordDoc(titulo,corpo){return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+titulo+'</title><style>body{font-family:Arial,sans-serif;color:#263238}.metade{padding:18px 6px}.nota-topo{border-bottom:4px solid #ffb400;padding-bottom:8px}.loja{font-size:22pt;font-weight:bold;color:#37474f}.tipo{background:#ffb400;font-weight:bold;padding:6px}.campo{margin-top:12px;font-size:13pt}.pedido{white-space:pre-wrap;background:#fff8e6;padding:8px}.valor{font-size:17pt;font-weight:bold}.corte{border-top:2px dashed #90a4ae;text-align:center;color:#78909c}table{border-collapse:collapse;width:100%}th{background:#37474f;color:#fff;text-align:left;padding:7px}td{border-bottom:1px solid #ddd;padding:7px}</style></head><body>'+corpo+'</body></html>'}
-function baixarWordNota(){const v=dadosVenda();salvarVenda(false);baixar('nota-baratao-dos-moveis.doc',wordDoc('Nota Baratão dos Móveis',folhaHTML(v)),'application/msword')}
-function limparVenda(){['v-nome','v-cpf','v-fone','v-end','v-ref','v-pedido','v-valor'].forEach(id=>document.getElementById(id).value='');document.getElementById('v-qtd').value=1;vendaSalvaHash='';document.getElementById('venda-ok').style.display='none';previa()}
+function baixarWordNota(){const v=dadosVenda();if(!salvarVenda(false))return;baixar('nota-baratao-dos-moveis.doc',wordDoc('Nota Baratão dos Móveis',folhaHTML(v)),'application/msword')}
+function limparVenda(){['v-nome','v-cpf','v-fone','v-end','v-ref','v-pedido','v-valor'].forEach(id=>document.getElementById(id).value='');document.getElementById('v-produto-estoque').value='';document.getElementById('v-qtd').value=1;vendaSalvaHash='';document.getElementById('venda-ok').style.display='none';previa()}
+function apagarVenda(id){
+ const v=vendas.find(x=>x.id===id&&!x.cancelada);if(!v)return;
+ const devolve=v.baixa&&!v.baixaDevolvida;
+ if(!confirm('Apagar esta venda do relatório?'+(devolve?'\n\nA quantidade ('+v.baixa.quantidade+' de '+v.baixa.produto+') volta pro estoque de '+v.baixa.cidade+'.':'')))return;
+ let msg='Venda apagada do relatório.';
+ if(devolve){
+  const lista=estoque[chaveCidade(v.baixa.cidade)]||(estoque[chaveCidade(v.baixa.cidade)]=[]);
+  let p=lista.find(x=>x.id===v.baixa.produtoId);
+  if(!p){p={id:v.baixa.produtoId,name:v.baixa.produto,qty:0,valor:0};lista.push(p)}
+  p.qty+=v.baixa.quantidade;v.baixaDevolvida=true;
+  msg+=' Estoque devolvido: '+p.name+' +'+v.baixa.quantidade+' em '+v.baixa.cidade+' (ficou '+p.qty+').';
+  salvarEstoque();renderEstoque();
+ }
+ v.cancelada=true;v.atualizadoEm=Date.now();vendaSalvaHash='';
+ salvarVendas();renderRelatorio();alert(msg);
+}
 /* Relatório */
-function vendasFiltradas(){const c=document.getElementById('r-cidade').value,p=document.getElementById('r-pag').value;return vendas.filter(v=>(!c||v.cidade===c)&&(!p||v.pagamento===p))}
-function tabelaRelatorio(lista){
+function vendasFiltradas(){const c=document.getElementById('r-cidade').value,p=document.getElementById('r-pag').value;return vendas.filter(v=>!v.cancelada&&(!c||v.cidade===c)&&(!p||v.pagamento===p))}
+function tabelaRelatorio(lista,comAcoes){
  if(!lista.length)return '<p>Nenhuma venda ainda. Preencha uma venda na aba Vendas e salve no relatório.</p>';
- return '<table><tr><th>Data</th><th>Cidade</th><th>Cliente</th><th>Pedido</th><th>Qtd</th><th>Valor</th><th>Pagamento</th></tr>'+
- lista.map(v=>'<tr><td>'+esc(v.data)+'</td><td>'+esc(v.cidade)+'</td><td>'+esc(v.nome)+'<br>'+esc(v.fone)+'<br>'+esc(v.endereco)+'</td><td style="white-space:pre-wrap">'+esc(v.pedido)+'</td><td>'+v.quantidade+'</td><td>'+dinheiro(v.valor)+'</td><td><b>'+esc(v.pagamento)+'</b></td></tr>').join('')+'</table>';
+ return '<table><tr><th>Data</th><th>Cidade</th><th>Cliente</th><th>Pedido</th><th>Qtd</th><th>Valor</th><th>Pagamento</th>'+(comAcoes?'<th></th>':'')+'</tr>'+
+ lista.map(v=>'<tr><td>'+esc(v.data)+'</td><td>'+esc(v.cidade)+'</td><td>'+esc(v.nome)+'<br>'+esc(v.fone)+'<br>'+esc(v.endereco)+'</td><td style="white-space:pre-wrap">'+esc(v.pedido)+'</td><td>'+v.quantidade+'</td><td>'+dinheiro(v.valor)+'</td><td><b>'+esc(v.pagamento)+'</b>'+(v.baixa&&!v.baixaDevolvida?'<br>Baixa no estoque ✔':'')+'</td>'+(comAcoes?'<td><button class="saiu" onclick="apagarVenda('+v.id+')">Apagar</button></td>':'')+'</tr>').join('')+'</table>';
 }
 function resumoRelatorio(lista){
  const porPag=p=>lista.filter(v=>v.pagamento===p);
  const linha=p=>p+': '+porPag(p).length+' venda(s), '+dinheiro(porPag(p).reduce((s,v)=>s+v.valor,0));
  return lista.length+' venda(s) • '+lista.reduce((s,v)=>s+v.quantidade,0)+' item(ns) • Total '+dinheiro(lista.reduce((s,v)=>s+v.valor,0))+'<br>'+linha('À vista')+'<br>'+linha('Cartão')+'<br>'+linha('Financeira');
 }
-function renderRelatorio(){const l=vendasFiltradas();document.getElementById('r-resumo').innerHTML=resumoRelatorio(l);document.getElementById('r-lista').innerHTML=tabelaRelatorio(l)}
+function renderRelatorio(){const l=vendasFiltradas();document.getElementById('r-resumo').innerHTML=resumoRelatorio(l);document.getElementById('r-lista').innerHTML=tabelaRelatorio(l,true)}
 function imprimirRelatorio(){const l=vendasFiltradas();const d=document.getElementById('relatorio-imprimir');d.innerHTML='<h2>Baratão dos Móveis — Relatório de vendas</h2><p><b>'+resumoRelatorio(l)+'</b></p>'+tabelaRelatorio(l);d.style.display='block';document.body.className='imprimir-relatorio';window.print();d.style.display='none';document.body.className=''}
 function baixarWordRelatorio(){const l=vendasFiltradas();baixar('relatorio-vendas-baratao.doc',wordDoc('Relatório de vendas','<h1>Baratão dos Móveis — Relatório de vendas</h1><p><b>'+resumoRelatorio(l)+'</b></p>'+tabelaRelatorio(l)),'application/msword')}
 
@@ -336,7 +411,7 @@ function syncMesclarVendas(remotas){
  const mapa=new Map();
  (remotas||[]).forEach(v=>mapa.set(syncChaveVenda(v),v));
  let novas=0;
- vendas.forEach(v=>{const k=syncChaveVenda(v);if(!mapa.has(k)){mapa.set(k,v);novas++}});
+ vendas.forEach(v=>{const k=syncChaveVenda(v);const r=mapa.get(k);if(!r){mapa.set(k,v);novas++}else if((v.atualizadoEm||0)>(r.atualizadoEm||0)){mapa.set(k,v);novas++}});
  vendas=[...mapa.values()].sort((a,b)=>(b.id||0)-(a.id||0));
  return novas;
 }
