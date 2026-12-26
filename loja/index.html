@@ -46,20 +46,20 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{background:#37474f;c
 body:not(.logado) nav,body:not(.logado) #sec-estoque,body:not(.logado) #sec-vendas,body:not(.logado) #sec-relatorio{display:none!important}
 body:not(.logado) #sync-criar{display:none!important}
 .ok{background:#e8f5e9;border-radius:14px;padding:12px;font-weight:800;color:#2e7d32;display:none;margin-top:12px}
-/* Folha da nota */
-#folha{background:#fff;width:100%;max-width:720px;margin:14px auto;border:2px solid #cfd8dc;box-shadow:0 2px 10px rgba(0,0,0,.12)}
-.metade{padding:22px 26px;min-height:340px}
-.corte{border-top:3px dashed #90a4ae;text-align:center;color:#78909c;font-size:13px;font-weight:800;padding:4px 0}
-.nota-topo{display:flex;align-items:center;gap:14px;border-bottom:4px solid #ffb400;padding-bottom:10px}
-.nota-topo img{width:52px}.nota-topo .loja{font-size:24px;font-weight:900;color:#37474f}
-.nota-topo .tipo{margin-left:auto;background:#ffb400;color:#37474f;font-weight:900;border-radius:10px;padding:8px 12px;font-size:16px;text-align:center}
-.campo{margin-top:13px;font-size:17px}.campo b{color:#37474f}
-.pedido{white-space:pre-wrap;background:#fff8e6;border-radius:10px;padding:10px;margin-top:6px;font-size:17px}
-.valor{font-size:24px;font-weight:900;color:#37474f;margin-top:14px}
+/* Folha da nota — A6 105x148mm */
+#folha{background:#fff;width:105mm;max-width:100%;margin:14px auto;border:2px solid #cfd8dc;box-shadow:0 2px 10px rgba(0,0,0,.12);box-sizing:border-box}
+.metade{padding:4mm 5mm;min-height:71mm;box-sizing:border-box}
+.corte{height:6mm;box-sizing:border-box;border-top:2px dashed #90a4ae;text-align:center;color:#78909c;font-size:10px;font-weight:800;padding:2px 0}
+.nota-topo{display:flex;align-items:center;gap:8px;border-bottom:3px solid #ffb400;padding-bottom:5px;font-size:11px}
+.nota-topo img{width:30px}.nota-topo .loja{font-size:16px;font-weight:900;color:#37474f}
+.nota-topo .tipo{margin-left:auto;background:#ffb400;color:#37474f;font-weight:900;border-radius:7px;padding:4px 7px;font-size:11px;text-align:center}
+.campo{margin-top:5px;font-size:12.5px;line-height:1.25}.campo b{color:#37474f}
+.pedido{white-space:pre-wrap;background:#fff8e6;border-radius:7px;padding:4px 6px;margin-top:3px;font-size:12.5px}
+.valor{font-size:17px;font-weight:900;color:#37474f;margin-top:7px}
 #visualizar-previa{display:none}
 #previa-modal{display:none;position:fixed;inset:0;z-index:50;background:rgba(38,50,56,.72);overflow:auto;padding:14px}
 #previa-modal.aberto{display:block}
-#previa-modal .caixa{max-width:720px;margin:0 auto}
+#previa-modal .caixa{width:105mm;max-width:100%;margin:0 auto}
 #previa-modal-folha{background:#fff;border:2px solid #cfd8dc}
 #fechar-previa{width:100%;margin-top:12px}
 @media(max-width:700px){
@@ -72,10 +72,10 @@ body:not(.logado) #sync-criar{display:none!important}
  body.imprimir-nota #sec-vendas,body.imprimir-estoque #sec-estoque,body.imprimir-relatorio #sec-relatorio{display:block!important}
  #sec-vendas .card,#sec-estoque .card,#sec-relatorio .card{box-shadow:none;margin:0;padding:0}
  #form-venda,#botoes-venda,#estoque-tela,#relatorio-tela{display:none!important}
- #folha{display:block!important;border:0;box-shadow:none;max-width:none;margin:0}
+ #folha{display:block!important;border:0;box-shadow:none;width:105mm;max-width:none;margin:0;page:nota-a6}
  #previa-modal{display:none!important}
- .metade{min-height:47vh}
  @page{size:A4;margin:10mm}
+ @page nota-a6{size:105mm 148mm;margin:0}
 }
 </style>
 </head>
@@ -309,8 +309,8 @@ function mostrarOk(t){const d=document.getElementById('venda-ok');d.textContent=
 function mostrarAviso(t){const d=document.getElementById('venda-ok');d.textContent=t;d.style.background='#fff3e0';d.style.color='#8d5a00';d.style.display='block'}
 function imprimirNota(){previa();if(!salvarVenda(false))return;document.body.className='imprimir-nota';window.print();document.body.className=''}
 function baixar(nome,conteudo,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([conteudo],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
-function wordDoc(titulo,corpo){return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+titulo+'</title><style>body{font-family:Arial,sans-serif;color:#263238}.metade{padding:18px 6px}.nota-topo{border-bottom:4px solid #ffb400;padding-bottom:8px}.loja{font-size:22pt;font-weight:bold;color:#37474f}.tipo{background:#ffb400;font-weight:bold;padding:6px}.campo{margin-top:12px;font-size:13pt}.pedido{white-space:pre-wrap;background:#fff8e6;padding:8px}.valor{font-size:17pt;font-weight:bold}.corte{border-top:2px dashed #90a4ae;text-align:center;color:#78909c}table{border-collapse:collapse;width:100%}th{background:#37474f;color:#fff;text-align:left;padding:7px}td{border-bottom:1px solid #ddd;padding:7px}</style></head><body>'+corpo+'</body></html>'}
-function baixarWordNota(){const v=dadosVenda();if(!salvarVenda(false))return;baixar('nota-baratao-dos-moveis.doc',wordDoc('Nota Baratão dos Móveis',folhaHTML(v)),'application/msword')}
+function wordDoc(titulo,corpo,a6){const pagina=a6?'@page Section1{size:105.0mm 148.0mm;margin:0}div.Section1{page:Section1}':'';const nota=a6?'.metade{height:71mm;padding:4mm 5mm;box-sizing:border-box}.loja{font-size:12pt}.tipo{font-size:8pt}.campo{margin-top:4pt;font-size:9.5pt}.pedido{font-size:9.5pt;padding:3pt 5pt}.valor{font-size:13pt}.corte{height:6mm;font-size:7.5pt}':'.metade{padding:18px 6px}.loja{font-size:22pt}.campo{margin-top:12px;font-size:13pt}.pedido{padding:8px}.valor{font-size:17pt}';return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+titulo+'</title><style>'+pagina+'body{font-family:Arial,sans-serif;color:#263238}.nota-topo{border-bottom:3px solid #ffb400;padding-bottom:5px}.loja{font-weight:bold;color:#37474f}.tipo{background:#ffb400;font-weight:bold;padding:4px}.pedido{white-space:pre-wrap;background:#fff8e6}.valor{font-weight:bold}.corte{border-top:2px dashed #90a4ae;text-align:center;color:#78909c}'+nota+'table{border-collapse:collapse;width:100%}th{background:#37474f;color:#fff;text-align:left;padding:7px}td{border-bottom:1px solid #ddd;padding:7px}</style></head><body><div class="Section1">'+corpo+'</div></body></html>'}
+function baixarWordNota(){const v=dadosVenda();if(!salvarVenda(false))return;baixar('nota-baratao-dos-moveis.doc',wordDoc('Nota Baratão dos Móveis',folhaHTML(v),true),'application/msword')}
 function limparVenda(){['v-nome','v-cpf','v-fone','v-end','v-ref','v-pedido','v-valor'].forEach(id=>document.getElementById(id).value='');document.getElementById('v-qtd').value=1;vendaSalvaHash='';document.getElementById('venda-ok').style.display='none';previa()}
 function apagarVenda(id){
  const v=vendas.find(x=>x.id===id&&!x.cancelada);if(!v)return;
