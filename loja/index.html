@@ -268,7 +268,7 @@ function folhaHTML(v){
   '<div class="valor">Valor do pedido: '+dinheiro(v.valor)+'</div>';
  const loja=lojaCom('NOTA DA LOJA');
  const cliente=lojaCom('',String(v.data).split(',')[0].trim());
- const entregador=topo('NOTA DO ENTREGADOR')+comum+
+ const entregador=topo('NOTA DO ENTREGADOR',String(v.data).split(',')[0].trim())+comum+
   '<div class="campo"><b>Telefone:</b> '+esc(v.fone)+'</div>'+contato+
   '<div class="campo"><b>Quantidade:</b> '+v.quantidade+'</div>';
  const corte='<div class="corte">✂ - - - - - - - - - - corte aqui - - - - - - - - - - ✂</div>';
