@@ -138,7 +138,7 @@ body:not(.logado) #sync-criar{display:none!important}
   <label>Número de telefone / celular</label><input id="v-fone" type="tel" oninput="previa()">
   <label>Endereço</label><input id="v-end" type="text" oninput="previa()">
   <label>Ponto de referência</label><input id="v-ref" type="text" oninput="previa()">
-  <label>Produto</label><input id="v-pedido" type="text" list="v-produtos-lista" autocomplete="off" oninput="previa()"><datalist id="v-produtos-lista"></datalist>
+  <label>Produto</label><select id="v-produto-escolha" onchange="escolherProdutoNota()"><option value="">Escolher do estoque</option></select><input id="v-pedido" type="text" list="v-produtos-lista" autocomplete="off" oninput="produtoDigitadoNota()" style="margin-top:8px"><datalist id="v-produtos-lista"></datalist>
   <label>Quantidade</label><input id="v-qtd" type="number" min="1" value="1" oninput="previa()">
   <label>Valor do pedido (R$)</label><input id="v-valor" type="text" inputmode="decimal" placeholder="0,00" oninput="previa()">
   <label>Forma de pagamento</label>
@@ -237,20 +237,22 @@ function renderEstoque(){
  const busca=(document.getElementById('busca').value||'').toLowerCase();
  document.getElementById('lista').innerHTML=l.filter(p=>p.name.toLowerCase().includes(busca)).map(p=>
   '<div class="prod"><b>'+esc(p.name)+'</b><br>'+dinheiro(p.valor)+
-  '<div class="linha"><button class="saiu" onclick="mexer('+p.id+',-1)">Saiu −</button><span class="qtd">'+p.qty+'</span><button class="chegou" onclick="mexer('+p.id+',1)">Chegou +</button><button class="editar" onclick="editarNome('+p.id+')">Editar nome</button></div></div>').join('')||'<p>Nenhum produto.</p>';
+  '<div class="linha"><button class="saiu" onclick="mexer('+p.id+',-1)">Saiu −</button><span class="qtd">'+p.qty+'</span><button class="chegou" onclick="mexer('+p.id+',1)">Chegou +</button><button class="editar" onclick="editarProduto('+p.id+')">Editar</button></div></div>').join('')||'<p>Nenhum produto.</p>';
  atualizarProdutosNota();
 }
 function mexer(id,d){const p=(estoque[cidadeAtual]||[]).find(x=>x.id===id);if(!p)return;const antes=p.qty;p.qty=antes+d;if(d<0&&antes>=0&&p.qty<0)p.qty=0;salvarEstoque();renderEstoque()}
-function editarNome(id){
+function editarProduto(id){
  const lista=estoque[cidadeAtual]||[];
  const p=lista.find(x=>x.id===id);if(!p)return;
  const novo=prompt('Editar nome do produto:',p.name);
  if(novo===null)return;
  const nome=novo.trim();
  if(!nome){alert('O nome não pode ficar vazio.');return}
- if(nome===p.name)return;
  if(lista.some(x=>x.id!==id&&normNome(x.name)===normNome(nome))){alert('Já tem outro produto com esse nome em '+(cidadeAtual==='pesqueira'?'Pesqueira':'Sanharó')+'. Use um nome diferente.');return}
+ const valorTexto=prompt('Editar valor do produto (R$):',String(p.valor||0).replace('.',','));
+ if(valorTexto===null)return;
  p.name=nome;
+ p.valor=numero(valorTexto);
  salvarEstoque();renderEstoque();
 }
 function cadastrar(){
@@ -307,21 +309,11 @@ function aplicarTamanhoFolha(){
 }
 function trocarFolha(){
  const t=aplicarTamanhoFolha();
- try{localStorage.setItem('bm-loja-tamanho-folha',JSON.stringify({tipo:t.tipo,largura:t.largura,altura:t.altura}))}catch(e){}
  previa();
 }
 function restaurarTamanhoFolha(){
- try{
-  const salvo=JSON.parse(localStorage.getItem('bm-loja-tamanho-folha')||'null');
-  if(salvo){
-   const sel=document.getElementById('v-folha');
-   if(sel&&[...sel.options].some(o=>o.value===salvo.tipo))sel.value=salvo.tipo;
-   if(salvo.tipo==='personalizado'){
-    document.getElementById('v-folha-largura').value=salvo.largura||105;
-    document.getElementById('v-folha-altura').value=salvo.altura||148;
-   }
-  }
- }catch(e){}
+ const sel=document.getElementById('v-folha');
+ if(sel)sel.value='a6';
  aplicarTamanhoFolha();
 }
 function folhaHTML(v){
@@ -354,6 +346,23 @@ function atualizarProdutosNota(){
  const cidade=document.getElementById('v-cidade').value;
  const lista=estoque[chaveCidade(cidade)]||[];
  dl.innerHTML=lista.map(p=>'<option value="'+esc(p.name)+'" label="'+p.qty+' em estoque"></option>').join('');
+ const sel=document.getElementById('v-produto-escolha');
+ if(sel){
+  const atual=document.getElementById('v-pedido').value;
+  sel.innerHTML='<option value="">Escolher do estoque</option>'+lista.map(p=>'<option value="'+esc(p.name)+'">'+esc(p.name)+' ('+p.qty+' em estoque)</option>').join('');
+  sel.value=lista.some(p=>p.name===atual)?atual:'';
+ }
+}
+function escolherProdutoNota(){
+ const sel=document.getElementById('v-produto-escolha');
+ if(sel&&sel.value)document.getElementById('v-pedido').value=sel.value;
+ previa();
+}
+function produtoDigitadoNota(){
+ const sel=document.getElementById('v-produto-escolha');
+ const atual=document.getElementById('v-pedido').value;
+ if(sel)sel.value=[...sel.options].some(o=>o.value===atual)?atual:'';
+ previa();
 }
 function cidadeNota(){atualizarProdutosNota();previa()}
 function produtoDaVenda(v){
@@ -417,7 +426,7 @@ function wordDoc(titulo,corpo,tamanho){
  return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+titulo+'</title><style>'+pagina+'body{font-family:Arial,sans-serif;color:#263238;margin:0}.nota-topo{border-bottom:3px solid #ffb400;padding-bottom:5px}.loja{font-weight:bold;color:#37474f}.tipo{background:#ffb400;font-weight:bold;padding:4px}.pedido{white-space:pre-wrap;background:#fff8e6}.valor{font-weight:bold}.corte{border-top:2px dashed #90a4ae;text-align:center;color:#78909c}'+nota+'table{border-collapse:collapse;width:100%}th{background:#37474f;color:#fff;text-align:left;padding:7px}td{border-bottom:1px solid #ddd;padding:7px}</style></head><body><div class="Section1">'+corpo+'</div></body></html>';
 }
 function baixarWordNota(){const v=dadosVenda();if(!salvarVenda(false))return;const t=aplicarTamanhoFolha();baixar('nota-baratao-dos-moveis.doc',wordDoc('Nota Baratão dos Móveis',folhaHTML(v),t),'application/msword')}
-function limparVenda(){['v-nome','v-cpf','v-fone','v-end','v-ref','v-pedido','v-valor'].forEach(id=>document.getElementById(id).value='');document.getElementById('v-qtd').value=1;vendaSalvaHash='';document.getElementById('venda-ok').style.display='none';previa()}
+function limparVenda(){['v-nome','v-cpf','v-fone','v-end','v-ref','v-pedido','v-valor'].forEach(id=>document.getElementById(id).value='');document.getElementById('v-qtd').value=1;const escolha=document.getElementById('v-produto-escolha');if(escolha)escolha.value='';vendaSalvaHash='';document.getElementById('venda-ok').style.display='none';previa()}
 function apagarVenda(id){
  const v=vendas.find(x=>x.id===id&&!x.cancelada);if(!v)return;
  const devolve=v.baixa&&!v.baixaDevolvida;
