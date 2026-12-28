@@ -31,7 +31,7 @@ textarea{min-height:84px}
 .prod .linha{display:flex;align-items:center;gap:10px;margin-top:8px}
 .prod .qtd{font-size:26px;font-weight:900;min-width:44px;text-align:center}
 .prod button{border:0;border-radius:12px;padding:12px 14px;font-size:16px;font-weight:900;cursor:pointer}
-.chegou{background:#2e7d32;color:#fff}.saiu{background:#c62828;color:#fff}
+.chegou{background:#2e7d32;color:#fff}.saiu{background:#c62828;color:#fff}.editar{background:#fff0c2;color:#37474f;margin-left:auto}
 .pag{display:flex;gap:8px;flex-wrap:wrap}.pag label{flex:1;min-width:100px;border:3px solid #37474f;border-radius:14px;padding:13px 6px;text-align:center;cursor:pointer;margin:0;background:#fff}
 .pag input{display:none}.pag label.on{background:#ffb400}
 table{width:100%;border-collapse:collapse;font-size:15px}th{background:#37474f;color:#fff;text-align:left;padding:9px}td{padding:9px;border-bottom:1px solid #f0dfae;vertical-align:top}
@@ -48,14 +48,14 @@ body:not(.logado) #sync-criar{display:none!important}
 .ok{background:#e8f5e9;border-radius:14px;padding:12px;font-weight:800;color:#2e7d32;display:none;margin-top:12px}
 /* Folha da nota — A6 105x148mm */
 #folha{background:#fff;width:105mm;max-width:100%;margin:14px auto;border:2px solid #cfd8dc;box-shadow:0 2px 10px rgba(0,0,0,.12);box-sizing:border-box}
-.metade{padding:4mm 5mm;min-height:71mm;box-sizing:border-box}
-.corte{height:6mm;box-sizing:border-box;border-top:2px dashed #90a4ae;text-align:center;color:#78909c;font-size:10px;font-weight:800;padding:2px 0}
-.nota-topo{display:flex;align-items:center;gap:8px;border-bottom:3px solid #ffb400;padding-bottom:5px;font-size:11px}
-.nota-topo img{width:30px}.nota-topo .loja{font-size:16px;font-weight:900;color:#37474f}
-.nota-topo .tipo{margin-left:auto;background:#ffb400;color:#37474f;font-weight:900;border-radius:7px;padding:4px 7px;font-size:11px;text-align:center}
-.campo{margin-top:5px;font-size:12.5px;line-height:1.25}.campo b{color:#37474f}
-.pedido{white-space:pre-wrap;background:#fff8e6;border-radius:7px;padding:4px 6px;margin-top:3px;font-size:12.5px}
-.valor{font-size:17px;font-weight:900;color:#37474f;margin-top:7px}
+.metade{padding:2mm 3.5mm;min-height:45mm;box-sizing:border-box}
+.corte{height:4mm;box-sizing:border-box;border-top:2px dashed #90a4ae;text-align:center;color:#78909c;font-size:8px;font-weight:800;padding:1px 0}
+.nota-topo{display:flex;align-items:center;gap:6px;border-bottom:3px solid #ffb400;padding-bottom:3px;font-size:10px}
+.nota-topo img{width:19px}.nota-topo .loja{font-size:13px;font-weight:900;color:#37474f}
+.nota-topo .tipo{margin-left:auto;background:#ffb400;color:#37474f;font-weight:900;border-radius:7px;padding:2px 5px;font-size:9px;text-align:center}
+.campo{margin-top:2px;font-size:11px;line-height:1.15}.campo b{color:#37474f}
+.pedido{white-space:pre-wrap;background:#fff8e6;border-radius:7px;padding:2px 5px;margin-top:2px;font-size:11px}
+.valor{font-size:14px;font-weight:900;color:#37474f;margin-top:3px}
 #visualizar-previa{display:none}
 #previa-modal{display:none;position:fixed;inset:0;z-index:50;background:rgba(38,50,56,.72);overflow:auto;padding:14px}
 #previa-modal.aberto{display:block}
@@ -217,10 +217,22 @@ function renderEstoque(){
  const busca=(document.getElementById('busca').value||'').toLowerCase();
  document.getElementById('lista').innerHTML=l.filter(p=>p.name.toLowerCase().includes(busca)).map(p=>
   '<div class="prod"><b>'+esc(p.name)+'</b><br>'+dinheiro(p.valor)+
-  '<div class="linha"><button class="saiu" onclick="mexer('+p.id+',-1)">Saiu −</button><span class="qtd">'+p.qty+'</span><button class="chegou" onclick="mexer('+p.id+',1)">Chegou +</button></div></div>').join('')||'<p>Nenhum produto.</p>';
+  '<div class="linha"><button class="saiu" onclick="mexer('+p.id+',-1)">Saiu −</button><span class="qtd">'+p.qty+'</span><button class="chegou" onclick="mexer('+p.id+',1)">Chegou +</button><button class="editar" onclick="editarNome('+p.id+')">Editar nome</button></div></div>').join('')||'<p>Nenhum produto.</p>';
  atualizarProdutosNota();
 }
 function mexer(id,d){const p=(estoque[cidadeAtual]||[]).find(x=>x.id===id);if(!p)return;const antes=p.qty;p.qty=antes+d;if(d<0&&antes>=0&&p.qty<0)p.qty=0;salvarEstoque();renderEstoque()}
+function editarNome(id){
+ const lista=estoque[cidadeAtual]||[];
+ const p=lista.find(x=>x.id===id);if(!p)return;
+ const novo=prompt('Editar nome do produto:',p.name);
+ if(novo===null)return;
+ const nome=novo.trim();
+ if(!nome){alert('O nome não pode ficar vazio.');return}
+ if(nome===p.name)return;
+ if(lista.some(x=>x.id!==id&&normNome(x.name)===normNome(nome))){alert('Já tem outro produto com esse nome em '+(cidadeAtual==='pesqueira'?'Pesqueira':'Sanharó')+'. Use um nome diferente.');return}
+ p.name=nome;
+ salvarEstoque();renderEstoque();
+}
 function cadastrar(){
  const nome=document.getElementById('p-nome').value.trim();if(!nome){alert('Escreva o nome do produto.');return}
  const c=document.getElementById('p-cidade').value;
@@ -232,7 +244,15 @@ function tabelaEstoque(){
  return ['pesqueira','sanharo'].map(c=>'<h2>'+(c==='pesqueira'?'Pesqueira':'Sanharó')+' — '+resumoCidade(c)+'</h2><table><tr><th>Produto</th><th>Qtd</th><th>Valor</th></tr>'+
  (estoque[c]||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.qty+'</td><td>'+dinheiro(p.valor)+'</td></tr>').join('')+'</table>').join('');
 }
-function imprimirEstoque(){const d=document.getElementById('estoque-imprimir');d.innerHTML='<h2>Baratão dos Móveis — Estoque</h2>'+tabelaEstoque();d.style.display='block';document.body.className='imprimir-estoque';window.print();d.style.display='none';document.body.className=''}
+function imprimirCom(classe,limparExtra){
+ document.body.classList.add(classe);
+ let feito=false;
+ const limpar=()=>{if(feito)return;feito=true;document.body.classList.remove(classe);if(limparExtra)limparExtra()};
+ window.addEventListener('afterprint',limpar,{once:true});
+ window.print();
+ setTimeout(limpar,3000);
+}
+function imprimirEstoque(){const d=document.getElementById('estoque-imprimir');d.innerHTML='<h2>Baratão dos Móveis — Estoque</h2>'+tabelaEstoque();d.style.display='block';imprimirCom('imprimir-estoque',()=>{d.style.display='none'})}
 /* Venda */
 function dadosVenda(){return{cidade:document.getElementById('v-cidade').value,nome:document.getElementById('v-nome').value.trim(),cpf:document.getElementById('v-cpf').value.trim(),fone:document.getElementById('v-fone').value.trim(),endereco:document.getElementById('v-end').value.trim(),referencia:document.getElementById('v-ref').value.trim(),pedido:document.getElementById('v-pedido').value.trim(),produtoId:null,quantidade:Math.max(1,parseInt(document.getElementById('v-qtd').value)||1),valor:numero(document.getElementById('v-valor').value),pagamento:document.querySelector('input[name=pag]:checked').value,data:new Date().toLocaleString('pt-BR')}}
 function pagamento(r){document.querySelectorAll('#v-pag label').forEach(l=>l.classList.toggle('on',l.contains(r)));previa()}
@@ -242,15 +262,18 @@ function folhaHTML(v){
  const contato='<div class="campo"><b>Endereço:</b> '+esc(v.endereco)+'</div>'+
   '<div class="campo"><b>Ponto de referência:</b> '+esc(v.referencia)+'</div>'+
   '<div class="campo"><b>Produto:</b><div class="pedido">'+esc(v.pedido)+'</div></div>';
- const loja=topo('NOTA DA LOJA')+comum+
+ const lojaCom=tipo=>topo(tipo)+comum+
   '<div class="campo"><b>CPF:</b> '+esc(v.cpf)+' &nbsp; <b>Telefone:</b> '+esc(v.fone)+'</div>'+contato+
   '<div class="campo"><b>Quantidade:</b> '+v.quantidade+' &nbsp; <b>Pagamento:</b> '+esc(v.pagamento)+'</div>'+
   '<div class="valor">Valor do pedido: '+dinheiro(v.valor)+'</div>';
+ const loja=lojaCom('NOTA DA LOJA');
+ const cliente=lojaCom('NOTA DA LOJA — CLIENTE');
  const entregador=topo('NOTA DO ENTREGADOR')+comum+
   '<div class="campo"><b>Telefone:</b> '+esc(v.fone)+'</div>'+contato+
   '<div class="campo"><b>Quantidade:</b> '+v.quantidade+'</div>';
- return '<div class="metade">'+loja+'</div>'+
-  '<div class="corte">✂ - - - - - - - - - - corte aqui - - - - - - - - - - ✂</div>'+
+ const corte='<div class="corte">✂ - - - - - - - - - - corte aqui - - - - - - - - - - ✂</div>';
+ return '<div class="metade">'+loja+'</div>'+corte+
+  '<div class="metade">'+cliente+'</div>'+corte+
   '<div class="metade">'+entregador+'</div>';
 }
 function previa(){const f=document.getElementById('folha');if(!document.body.classList.contains('logado')){f.innerHTML='';return}const html=folhaHTML(dadosVenda());f.innerHTML=html;const m=document.getElementById('previa-modal');if(m&&m.classList.contains('aberto'))document.getElementById('previa-modal-folha').innerHTML=html}
@@ -307,9 +330,9 @@ function salvarVenda(avisar){
 }
 function mostrarOk(t){const d=document.getElementById('venda-ok');d.textContent=t;d.style.background='#e8f5e9';d.style.color='#2e7d32';d.style.display='block'}
 function mostrarAviso(t){const d=document.getElementById('venda-ok');d.textContent=t;d.style.background='#fff3e0';d.style.color='#8d5a00';d.style.display='block'}
-function imprimirNota(){previa();if(!salvarVenda(false))return;document.body.className='imprimir-nota';window.print();document.body.className=''}
+function imprimirNota(){previa();if(!salvarVenda(false))return;imprimirCom('imprimir-nota')}
 function baixar(nome,conteudo,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([conteudo],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
-function wordDoc(titulo,corpo,a6){const pagina=a6?'@page Section1{size:105.0mm 148.0mm;margin:0}div.Section1{page:Section1}':'';const nota=a6?'.metade{height:71mm;padding:4mm 5mm;box-sizing:border-box}.loja{font-size:12pt}.tipo{font-size:8pt}.campo{margin-top:4pt;font-size:9.5pt}.pedido{font-size:9.5pt;padding:3pt 5pt}.valor{font-size:13pt}.corte{height:6mm;font-size:7.5pt}':'.metade{padding:18px 6px}.loja{font-size:22pt}.campo{margin-top:12px;font-size:13pt}.pedido{padding:8px}.valor{font-size:17pt}';return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+titulo+'</title><style>'+pagina+'body{font-family:Arial,sans-serif;color:#263238}.nota-topo{border-bottom:3px solid #ffb400;padding-bottom:5px}.loja{font-weight:bold;color:#37474f}.tipo{background:#ffb400;font-weight:bold;padding:4px}.pedido{white-space:pre-wrap;background:#fff8e6}.valor{font-weight:bold}.corte{border-top:2px dashed #90a4ae;text-align:center;color:#78909c}'+nota+'table{border-collapse:collapse;width:100%}th{background:#37474f;color:#fff;text-align:left;padding:7px}td{border-bottom:1px solid #ddd;padding:7px}</style></head><body><div class="Section1">'+corpo+'</div></body></html>'}
+function wordDoc(titulo,corpo,a6){const pagina=a6?'@page Section1{size:105.0mm 148.0mm;margin:0}div.Section1{page:Section1}':'';const nota=a6?'.metade{height:45mm;padding:2.5mm 4mm;box-sizing:border-box}.loja{font-size:11pt}.tipo{font-size:7.5pt}.campo{margin-top:2pt;font-size:8.5pt}.pedido{font-size:8.5pt;padding:2pt 4pt}.valor{font-size:11pt}.corte{height:4mm;font-size:7pt}':'.metade{padding:18px 6px}.loja{font-size:22pt}.campo{margin-top:12px;font-size:13pt}.pedido{padding:8px}.valor{font-size:17pt}';return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+titulo+'</title><style>'+pagina+'body{font-family:Arial,sans-serif;color:#263238}.nota-topo{border-bottom:3px solid #ffb400;padding-bottom:5px}.loja{font-weight:bold;color:#37474f}.tipo{background:#ffb400;font-weight:bold;padding:4px}.pedido{white-space:pre-wrap;background:#fff8e6}.valor{font-weight:bold}.corte{border-top:2px dashed #90a4ae;text-align:center;color:#78909c}'+nota+'table{border-collapse:collapse;width:100%}th{background:#37474f;color:#fff;text-align:left;padding:7px}td{border-bottom:1px solid #ddd;padding:7px}</style></head><body><div class="Section1">'+corpo+'</div></body></html>'}
 function baixarWordNota(){const v=dadosVenda();if(!salvarVenda(false))return;baixar('nota-baratao-dos-moveis.doc',wordDoc('Nota Baratão dos Móveis',folhaHTML(v),true),'application/msword')}
 function limparVenda(){['v-nome','v-cpf','v-fone','v-end','v-ref','v-pedido','v-valor'].forEach(id=>document.getElementById(id).value='');document.getElementById('v-qtd').value=1;vendaSalvaHash='';document.getElementById('venda-ok').style.display='none';previa()}
 function apagarVenda(id){
@@ -372,7 +395,7 @@ function renderRelatorio(){
   return '<button class="'+(mes===mesRelatorio?'on':'')+'" onclick="abrirMes(\''+mes+'\')">'+nomeMes(mes)+(mes===chaveMesAtual()?' (mês atual)':'')+'<small>'+doMes.length+' venda(s) • '+doMes.reduce((s,v)=>s+v.quantidade,0)+' item(ns) • Total '+dinheiro(doMes.reduce((s,v)=>s+v.valor,0))+'</small></button>';
  }).join('');
 }
-function imprimirRelatorio(){const l=vendasFiltradas();const d=document.getElementById('relatorio-imprimir');d.innerHTML='<h2>Baratão dos Móveis — Relatório de vendas — '+nomeMes(mesRelatorio||chaveMesAtual())+'</h2><p><b>'+resumoRelatorio(l)+'</b></p>'+tabelaRelatorio(l);d.style.display='block';document.body.className='imprimir-relatorio';window.print();d.style.display='none';document.body.className=''}
+function imprimirRelatorio(){const l=vendasFiltradas();const d=document.getElementById('relatorio-imprimir');d.innerHTML='<h2>Baratão dos Móveis — Relatório de vendas — '+nomeMes(mesRelatorio||chaveMesAtual())+'</h2><p><b>'+resumoRelatorio(l)+'</b></p>'+tabelaRelatorio(l);d.style.display='block';imprimirCom('imprimir-relatorio',()=>{d.style.display='none'})}
 function baixarWordRelatorio(){const l=vendasFiltradas();const mes=mesRelatorio||chaveMesAtual();baixar('relatorio-vendas-baratao-'+mes+'.doc',wordDoc('Relatório de vendas — '+nomeMes(mes),'<h1>Baratão dos Móveis — Relatório de vendas — '+nomeMes(mes)+'</h1><p><b>'+resumoRelatorio(l)+'</b></p>'+tabelaRelatorio(l)),'application/msword')}
 
 /* ===== Sincronização celular <-> computador (Firebase gratuito) =====
@@ -453,7 +476,8 @@ function syncEmailSenha(){
 function syncEntrar(){
  if(!syncDb){alert('Primeiro salve a configuração em "Ativar sincronização".');return}
  const d=syncEmailSenha();if(!d)return;
- firebase.auth().signInWithEmailAndPassword(d.email,d.senha)
+ firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{})
+  .then(()=>firebase.auth().signInWithEmailAndPassword(d.email,d.senha))
   .catch(e=>syncStatus('Não entrou: confira e-mail e senha. ('+e.code+')'));
 }
 function syncCriar(){
