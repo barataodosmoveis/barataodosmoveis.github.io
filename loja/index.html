@@ -46,21 +46,22 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{background:#37474f;c
 body:not(.logado) nav,body:not(.logado) #sec-estoque,body:not(.logado) #sec-vendas,body:not(.logado) #sec-relatorio{display:none!important}
 body:not(.logado) #sync-criar{display:none!important}
 .ok{background:#e8f5e9;border-radius:14px;padding:12px;font-weight:800;color:#2e7d32;display:none;margin-top:12px}
-/* Folha da nota — A6 105x148mm */
-#folha{background:#fff;width:105mm;max-width:100%;margin:14px auto;border:2px solid #cfd8dc;box-shadow:0 2px 10px rgba(0,0,0,.12);box-sizing:border-box}
-.metade{padding:2mm 3.5mm;min-height:45mm;box-sizing:border-box}
-.corte{height:4mm;box-sizing:border-box;border-top:2px dashed #90a4ae;text-align:center;color:#78909c;font-size:8px;font-weight:800;padding:1px 0}
-.nota-topo{display:flex;align-items:center;gap:6px;border-bottom:3px solid #ffb400;padding-bottom:3px;font-size:10px}
-.nota-topo img{width:19px}.nota-topo .loja{font-size:13px;font-weight:900;color:#37474f}
-.nota-topo .tipo{margin-left:auto;background:#ffb400;color:#37474f;font-weight:900;border-radius:7px;padding:2px 5px;font-size:9px;text-align:center}
-.campo{margin-top:2px;font-size:11px;line-height:1.15}.campo b{color:#37474f}
-.pedido{white-space:pre-wrap;background:#fff8e6;border-radius:7px;padding:2px 5px;margin-top:2px;font-size:11px}
-.valor{font-size:14px;font-weight:900;color:#37474f;margin-top:3px}
+/* Folha da nota — adapta ao tamanho escolhido (A6 é o padrão) */
+#folha{--folha-w:105mm;--folha-h:148mm;background:#fff;width:min(var(--folha-w),100%);aspect-ratio:105/148;margin:14px auto;border:2px solid #cfd8dc;box-shadow:0 2px 10px rgba(0,0,0,.12);box-sizing:border-box;container-type:size;display:flex;flex-direction:column;overflow:hidden}
+.metade{flex:1;padding:min(1.9cqw,1.35cqh) min(3.33cqw,2.36cqh);box-sizing:border-box;overflow:hidden}
+.corte{flex:0 0 min(3.81cqw,2.7cqh);box-sizing:border-box;border-top:2px dashed #90a4ae;text-align:center;color:#78909c;font-size:min(2.02cqw,1.43cqh);font-weight:800;padding:1px 0;overflow:hidden;white-space:nowrap}
+.nota-topo{display:flex;align-items:center;gap:min(1.51cqw,1.07cqh);border-bottom:3px solid #ffb400;padding-bottom:min(.76cqw,.54cqh);font-size:min(2.52cqw,1.79cqh)}
+.nota-topo img{width:min(4.79cqw,3.4cqh)}.nota-topo .loja{font-size:min(3.28cqw,2.32cqh);font-weight:900;color:#37474f}
+.nota-topo .tipo{margin-left:auto;background:#ffb400;color:#37474f;font-weight:900;border-radius:7px;padding:2px 5px;font-size:min(2.27cqw,1.61cqh);text-align:center}
+.campo{margin-top:min(.5cqw,.36cqh);font-size:min(2.77cqw,1.97cqh);line-height:1.15}.campo b{color:#37474f}
+.pedido{white-space:pre-wrap;background:#fff8e6;border-radius:7px;padding:min(.5cqw,.36cqh) min(1.26cqw,.89cqh);margin-top:min(.5cqw,.36cqh);font-size:min(2.77cqw,1.97cqh)}
+.valor{font-size:min(3.53cqw,2.5cqh);font-weight:900;color:#37474f;margin-top:min(.76cqw,.54cqh)}
+#folha-personalizada{display:none;gap:8px}#folha-personalizada input{flex:1;min-width:0}
 #visualizar-previa{display:none}
 #previa-modal{display:none;position:fixed;inset:0;z-index:50;background:rgba(38,50,56,.72);overflow:auto;padding:14px}
 #previa-modal.aberto{display:block}
-#previa-modal .caixa{width:105mm;max-width:100%;margin:0 auto}
-#previa-modal-folha{background:#fff;border:2px solid #cfd8dc}
+#previa-modal .caixa{width:min(var(--folha-w,105mm),100%);max-width:100%;margin:0 auto}
+#previa-modal-folha{--folha-w:105mm;--folha-h:148mm;background:#fff;border:2px solid #cfd8dc;width:min(var(--folha-w),100%);aspect-ratio:105/148;container-type:size;display:flex;flex-direction:column;overflow:hidden;margin:0 auto}
 #fechar-previa{width:100%;margin-top:12px}
 @media(max-width:700px){
  #folha{display:none}
@@ -72,10 +73,10 @@ body:not(.logado) #sync-criar{display:none!important}
  body.imprimir-nota #sec-vendas,body.imprimir-estoque #sec-estoque,body.imprimir-relatorio #sec-relatorio{display:block!important}
  #sec-vendas .card,#sec-estoque .card,#sec-relatorio .card{box-shadow:none;margin:0;padding:0}
  #form-venda,#botoes-venda,#estoque-tela,#relatorio-tela{display:none!important}
- #folha{display:block!important;border:0;box-shadow:none;width:105mm;max-width:none;margin:0;page:nota-a6}
+ #folha{display:flex!important;border:0;box-shadow:none;width:var(--folha-w);height:var(--folha-h);max-width:none;margin:0;page:nota-folha}
  #previa-modal{display:none!important}
  @page{size:A4;margin:10mm}
- @page nota-a6{size:105mm 148mm;margin:0}
+ @page nota-folha{size:105mm 148mm;margin:0}
 }
 </style>
 </head>
@@ -145,6 +146,25 @@ body:not(.logado) #sync-criar{display:none!important}
    <label class="on"><input type="radio" name="pag" value="À vista" checked onchange="pagamento(this)">À vista</label>
    <label><input type="radio" name="pag" value="Cartão" onchange="pagamento(this)">Cartão</label>
    <label><input type="radio" name="pag" value="Financeira" onchange="pagamento(this)">Financeira</label>
+  </div>
+  <label>Tamanho da folha</label>
+  <select id="v-folha" onchange="trocarFolha()">
+   <option value="a3">A3 — 297 × 420 mm</option>
+   <option value="a4">A4 — 210 × 297 mm</option>
+   <option value="a5">A5 — 148 × 210 mm</option>
+   <option value="a6" selected>A6 — 105 × 148 mm</option>
+   <option value="a7">A7 — 74 × 105 mm</option>
+   <option value="b4">B4 — 250 × 353 mm</option>
+   <option value="b5">B5 — 176 × 250 mm</option>
+   <option value="carta">Carta — 216 × 279 mm</option>
+   <option value="oficio">Ofício — 216 × 356 mm</option>
+   <option value="executivo">Executivo — 184 × 267 mm</option>
+   <option value="tabloide">Tabloide — 279 × 432 mm</option>
+   <option value="personalizado">Personalizado</option>
+  </select>
+  <div id="folha-personalizada">
+   <input id="v-folha-largura" type="number" min="40" max="1000" value="105" aria-label="Largura em milímetros" oninput="trocarFolha()">
+   <input id="v-folha-altura" type="number" min="40" max="1000" value="148" aria-label="Altura em milímetros" oninput="trocarFolha()">
   </div>
  </div>
  <div id="folha"></div>
@@ -256,6 +276,54 @@ function imprimirEstoque(){const d=document.getElementById('estoque-imprimir');d
 /* Venda */
 function dadosVenda(){return{cidade:document.getElementById('v-cidade').value,nome:document.getElementById('v-nome').value.trim(),cpf:document.getElementById('v-cpf').value.trim(),fone:document.getElementById('v-fone').value.trim(),endereco:document.getElementById('v-end').value.trim(),referencia:document.getElementById('v-ref').value.trim(),pedido:document.getElementById('v-pedido').value.trim(),produtoId:null,quantidade:Math.max(1,parseInt(document.getElementById('v-qtd').value)||1),valor:numero(document.getElementById('v-valor').value),pagamento:document.querySelector('input[name=pag]:checked').value,data:new Date().toLocaleString('pt-BR')}}
 function pagamento(r){document.querySelectorAll('#v-pag label').forEach(l=>l.classList.toggle('on',l.contains(r)));previa()}
+const TAMANHOS_FOLHA={a3:[297,420],a4:[210,297],a5:[148,210],a6:[105,148],a7:[74,105],b4:[250,353],b5:[176,250],carta:[216,279],oficio:[216,356],executivo:[184,267],tabloide:[279,432]};
+function tamanhoFolha(){
+ const sel=document.getElementById('v-folha');
+ const tipo=sel?sel.value:'a6';
+ if(tipo==='personalizado'){
+  const largura=Math.min(1000,Math.max(40,parseFloat(document.getElementById('v-folha-largura').value)||105));
+  const altura=Math.min(1000,Math.max(40,parseFloat(document.getElementById('v-folha-altura').value)||148));
+  return{tipo,largura,altura};
+ }
+ const t=TAMANHOS_FOLHA[tipo]||TAMANHOS_FOLHA.a6;
+ return{tipo:tipo in TAMANHOS_FOLHA?tipo:'a6',largura:t[0],altura:t[1]};
+}
+function aplicarTamanhoFolha(){
+ const t=tamanhoFolha();
+ [document.getElementById('folha'),document.getElementById('previa-modal-folha')].forEach(el=>{
+  if(!el)return;
+  el.style.setProperty('--folha-w',t.largura+'mm');
+  el.style.setProperty('--folha-h',t.altura+'mm');
+  el.style.aspectRatio=t.largura+'/'+t.altura;
+ });
+ const caixa=document.querySelector('#previa-modal .caixa');
+ if(caixa)caixa.style.setProperty('--folha-w',t.largura+'mm');
+ let estilo=document.getElementById('estilo-pagina-nota');
+ if(!estilo){estilo=document.createElement('style');estilo.id='estilo-pagina-nota';document.head.appendChild(estilo)}
+ estilo.textContent='@media print{@page nota-folha{size:'+t.largura+'mm '+t.altura+'mm;margin:0}}';
+ const personalizada=document.getElementById('folha-personalizada');
+ if(personalizada)personalizada.style.display=t.tipo==='personalizado'?'flex':'none';
+ return t;
+}
+function trocarFolha(){
+ const t=aplicarTamanhoFolha();
+ try{localStorage.setItem('bm-loja-tamanho-folha',JSON.stringify({tipo:t.tipo,largura:t.largura,altura:t.altura}))}catch(e){}
+ previa();
+}
+function restaurarTamanhoFolha(){
+ try{
+  const salvo=JSON.parse(localStorage.getItem('bm-loja-tamanho-folha')||'null');
+  if(salvo){
+   const sel=document.getElementById('v-folha');
+   if(sel&&[...sel.options].some(o=>o.value===salvo.tipo))sel.value=salvo.tipo;
+   if(salvo.tipo==='personalizado'){
+    document.getElementById('v-folha-largura').value=salvo.largura||105;
+    document.getElementById('v-folha-altura').value=salvo.altura||148;
+   }
+  }
+ }catch(e){}
+ aplicarTamanhoFolha();
+}
 function folhaHTML(v){
  const topo=(tipo,data)=>'<div class="nota-topo"><img src="'+LOGO+'"><div><div class="loja">Baratão dos Móveis</div><div>'+esc(v.cidade)+' • '+esc(data||v.data)+'</div></div>'+(tipo?'<span class="tipo">'+tipo+'</span>':'')+'</div>';
  const comum='<div class="campo"><b>Nome do cliente:</b> '+esc(v.nome)+'</div>';
@@ -276,7 +344,7 @@ function folhaHTML(v){
   '<div class="metade">'+cliente+'</div>'+corte+
   '<div class="metade">'+entregador+'</div>';
 }
-function previa(){const f=document.getElementById('folha');if(!document.body.classList.contains('logado')){f.innerHTML='';return}const html=folhaHTML(dadosVenda());f.innerHTML=html;const m=document.getElementById('previa-modal');if(m&&m.classList.contains('aberto'))document.getElementById('previa-modal-folha').innerHTML=html}
+function previa(){aplicarTamanhoFolha();const f=document.getElementById('folha');if(!document.body.classList.contains('logado')){f.innerHTML='';return}const html=folhaHTML(dadosVenda());f.innerHTML=html;const m=document.getElementById('previa-modal');if(m&&m.classList.contains('aberto'))document.getElementById('previa-modal-folha').innerHTML=html}
 function visualizarPrevia(){previa();document.getElementById('previa-modal-folha').innerHTML=folhaHTML(dadosVenda());document.getElementById('previa-modal').classList.add('aberto');document.body.style.overflow='hidden'}
 function fecharPrevia(){document.getElementById('previa-modal').classList.remove('aberto');document.body.style.overflow=''}
 function chaveCidade(c){return c==='Sanharó'?'sanharo':'pesqueira'}
@@ -332,8 +400,23 @@ function mostrarOk(t){const d=document.getElementById('venda-ok');d.textContent=
 function mostrarAviso(t){const d=document.getElementById('venda-ok');d.textContent=t;d.style.background='#fff3e0';d.style.color='#8d5a00';d.style.display='block'}
 function imprimirNota(){previa();if(!salvarVenda(false))return;imprimirCom('imprimir-nota')}
 function baixar(nome,conteudo,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([conteudo],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
-function wordDoc(titulo,corpo,a6){const pagina=a6?'@page Section1{size:105.0mm 148.0mm;margin:0}div.Section1{page:Section1}':'';const nota=a6?'.metade{height:45mm;padding:2.5mm 4mm;box-sizing:border-box}.loja{font-size:11pt}.tipo{font-size:7.5pt}.campo{margin-top:2pt;font-size:8.5pt}.pedido{font-size:8.5pt;padding:2pt 4pt}.valor{font-size:11pt}.corte{height:4mm;font-size:7pt}':'.metade{padding:18px 6px}.loja{font-size:22pt}.campo{margin-top:12px;font-size:13pt}.pedido{padding:8px}.valor{font-size:17pt}';return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+titulo+'</title><style>'+pagina+'body{font-family:Arial,sans-serif;color:#263238}.nota-topo{border-bottom:3px solid #ffb400;padding-bottom:5px}.loja{font-weight:bold;color:#37474f}.tipo{background:#ffb400;font-weight:bold;padding:4px}.pedido{white-space:pre-wrap;background:#fff8e6}.valor{font-weight:bold}.corte{border-top:2px dashed #90a4ae;text-align:center;color:#78909c}'+nota+'table{border-collapse:collapse;width:100%}th{background:#37474f;color:#fff;text-align:left;padding:7px}td{border-bottom:1px solid #ddd;padding:7px}</style></head><body><div class="Section1">'+corpo+'</div></body></html>'}
-function baixarWordNota(){const v=dadosVenda();if(!salvarVenda(false))return;baixar('nota-baratao-dos-moveis.doc',wordDoc('Nota Baratão dos Móveis',folhaHTML(v),true),'application/msword')}
+function wordDoc(titulo,corpo,tamanho){
+ const pagina=tamanho?'@page Section1{size:'+tamanho.largura.toFixed(1)+'mm '+tamanho.altura.toFixed(1)+'mm;margin:0}div.Section1{page:Section1}':'';
+ let nota='';
+ if(tamanho){
+  const escala=Math.min(tamanho.largura/105,tamanho.altura/148);
+  const metade=((tamanho.altura-(8*escala))/3).toFixed(2);
+  const n=v=>(v*escala).toFixed(2);
+  nota='.metade{height:'+metade+'mm;padding:'+n(2.5)+'mm '+n(4)+'mm;box-sizing:border-box;overflow:hidden}'
+   +'.nota-topo{font-size:'+n(7.5)+'pt}.nota-topo img{width:'+n(5)+'mm}.loja{font-size:'+n(11)+'pt}.tipo{font-size:'+n(7.5)+'pt}'
+   +'.campo{margin-top:'+n(2)+'pt;font-size:'+n(8.5)+'pt;line-height:1.15}.pedido{font-size:'+n(8.5)+'pt;padding:'+n(2)+'pt '+n(4)+'pt}.valor{font-size:'+n(11)+'pt}'
+   +'.corte{height:'+n(4)+'mm;font-size:'+n(7)+'pt}';
+ }else{
+  nota='.metade{padding:18px 6px}.loja{font-size:22pt}.campo{margin-top:12px;font-size:13pt}.pedido{padding:8px}.valor{font-size:17pt}';
+ }
+ return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+titulo+'</title><style>'+pagina+'body{font-family:Arial,sans-serif;color:#263238;margin:0}.nota-topo{border-bottom:3px solid #ffb400;padding-bottom:5px}.loja{font-weight:bold;color:#37474f}.tipo{background:#ffb400;font-weight:bold;padding:4px}.pedido{white-space:pre-wrap;background:#fff8e6}.valor{font-weight:bold}.corte{border-top:2px dashed #90a4ae;text-align:center;color:#78909c}'+nota+'table{border-collapse:collapse;width:100%}th{background:#37474f;color:#fff;text-align:left;padding:7px}td{border-bottom:1px solid #ddd;padding:7px}</style></head><body><div class="Section1">'+corpo+'</div></body></html>';
+}
+function baixarWordNota(){const v=dadosVenda();if(!salvarVenda(false))return;const t=aplicarTamanhoFolha();baixar('nota-baratao-dos-moveis.doc',wordDoc('Nota Baratão dos Móveis',folhaHTML(v),t),'application/msword')}
 function limparVenda(){['v-nome','v-cpf','v-fone','v-end','v-ref','v-pedido','v-valor'].forEach(id=>document.getElementById(id).value='');document.getElementById('v-qtd').value=1;vendaSalvaHash='';document.getElementById('venda-ok').style.display='none';previa()}
 function apagarVenda(id){
  const v=vendas.find(x=>x.id===id&&!x.cancelada);if(!v)return;
@@ -570,7 +653,7 @@ async function syncEnviar(){
  }catch(e){syncStatus('Não enviou agora ('+e.message+'). Está salvo neste aparelho e tenta de novo na próxima mexida.');return false}
 }
 
-travarAcesso(false);syncIniciar();
+restaurarTamanhoFolha();travarAcesso(false);syncIniciar();
 </script>
 </body>
 </html>
